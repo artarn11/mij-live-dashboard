@@ -893,6 +893,7 @@
 	function renderSide() {
 		const qBox = $("questions");
 		$("qCount").textContent = state.questions.length;
+		$("qTabCount").textContent = state.questions.length || "";
 		if (state.questions.length) {
 			qBox.textContent = "";
 			state.questions.slice(-40).reverse().forEach(m => {
@@ -1354,6 +1355,14 @@
 			(pinBigOpen ? $("pinSearchBig") : $("prodSearch")).focus();
 		}
 	});
+	// Right column: one tab at a time so the product cart gets the full height.
+	function setSideTab(t) {
+		document.querySelectorAll(".stab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+		document.querySelectorAll(".side [data-pane]").forEach(p => p.hidden = p.dataset.pane !== t);
+		try { localStorage.setItem("side-tab", t); } catch {}
+	}
+	document.querySelectorAll(".stab").forEach(b => b.onclick = () => setSideTab(b.dataset.tab));
+	setSideTab(localStorage.getItem("side-tab") || "prod");
 	setInterval(() => loadProducts(), 8000);
 	setInterval(renderPinStatus, 5000);
 	loadProducts();
