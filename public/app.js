@@ -312,7 +312,11 @@
 		state.order.forEach(id => { cards[id].active = isActive(id); (cards[id].active ? lanes : setup).appendChild(cards[id].card); });
 		setup.appendChild($("addTikTok"));
 		$("addTikTok").style.display = tiktokIds().length < 5 ? "" : "none";
-		$("lanesEmpty").hidden = welcomeDismissed || state.order.some(id => cards[id].active);
+		// Welcome popup: always shown when the dashboard is opened (with the real status of each platform);
+		// it only closes by itself when a live starts while it is open.
+		const anyActive = state.order.some(id => cards[id].active);
+		if (anyActive && performance.now() - pageOpenedAt > 6000) welcomeDismissed = true;
+		$("lanesEmpty").hidden = welcomeDismissed;
 		renderWelcome();
 		// moving a <video> in the DOM pauses it
 		document.querySelectorAll(".preview video").forEach(v => v.play().catch(() => {}));
@@ -357,7 +361,7 @@
 
 	var fbAuthorized = null, fbAppReady = true;
 	// Popup: shows when the dashboard opens with no live; closed = stays closed until the page is reopened.
-	var welcomeDismissed = false;
+	var welcomeDismissed = false, pageOpenedAt = performance.now();
 	function closeWelcome() { welcomeDismissed = true; $("lanesEmpty").hidden = true; }
 	$("wlClose").onclick = closeWelcome;
 	$("wlLater").onclick = closeWelcome;
@@ -423,6 +427,10 @@
 			tiles.push(t);
 		}
 		box.replaceChildren(...tiles);
+		const liveNames = state.order.filter(id => state.conns[id].state === "live").map(id => state.conns[id].label || PLATFORMS[state.conns[id].platform].label);
+		$("wlSub").textContent = liveNames.length
+			? `Sedang live: ${liveNames.join(", ")}. Tutup popup ini untuk lihat komentarnya.`
+			: "Belum ada live yang tersambung. Pilih platform untuk mulai — tiap akun dapat kolom sendiri: preview di kiri, komentar di kanan.";
 	}
 
 	// Shopee needs a one-time permission from the seller account.
