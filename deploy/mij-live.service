@@ -1,0 +1,18 @@
+# /etc/systemd/system/mij-live.service
+# systemctl daemon-reload && systemctl enable --now mij-live
+[Unit]
+Description=Dashboard Live Chat MIJ
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mijlive
+WorkingDirectory=/opt/mij-live-dashboard
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
