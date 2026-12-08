@@ -293,15 +293,28 @@
 		const tstats = el("div", "tstats");
 		tstats.hidden = true;
 		lcol.append(pin, tstats, lfeed);
-		pbody.append(pv, lcol);
+		// Previews live in their own window ("📺 Preview"), the card body is comments only.
+		pbody.append(lcol);
+		pbody.classList.add("nopv");
 		card.appendChild(pbody);
+		const pvTile = el("div", "pvtile");
+		pvTile.dataset.p = c.platform;
+		pvTile.hidden = true;
+		const pvHead = el("div", "pvt-head");
+		const pvIcon = el("img", "picon"); pvIcon.src = info.icon; pvIcon.alt = "";
+		const pvName = el("div", "pvt-name");
+		const pvSt = el("div", "pvt-st");
+		const pvNameBox = el("div", "pvt-info"); pvNameBox.append(pvName, pvSt);
+		pvHead.append(pvIcon, pvNameBox);
+		pvTile.append(pvHead, pv);
+		$("pvGrid").appendChild(pvTile);
 		pvBtn.onclick = () => {
 			const hide = localStorage.getItem("pvHide:" + id) !== "1";
 			localStorage.setItem("pvHide:" + id, hide ? "1" : "0");
 			cards[id].pvKey = null;
 			renderPreview(id);
 		};
-		cards[id] = { card, pname, ptarget, st, count, form, bar, auto, autoRow, input, btn, remove, pv, pvBtn, pin, pbody, lfeed, tstats, active: null, pvKey: null, hls: null, flv: null, pvViewers: null, pvStats: null };
+		cards[id] = { card, pname, ptarget, st, count, form, bar, auto, autoRow, input, btn, remove, pv, pvBtn, pvTile, pvName, pvSt, pin, pbody, lfeed, tstats, active: null, pvKey: null, hls: null, flv: null, pvViewers: null, pvStats: null };
 		rerenderLane(id);
 	}
 
@@ -324,7 +337,7 @@
 	function renderCards() {
 		sortOrder();
 		state.order.forEach(id => { if (!cards[id]) buildCard(id); });
-		Object.keys(cards).forEach(id => { if (!state.conns[id]) { stopPreview(cards[id]); cards[id].card.remove(); delete cards[id]; } });
+		Object.keys(cards).forEach(id => { if (!state.conns[id]) { stopPreview(cards[id]); cards[id].card.remove(); cards[id].pvTile.remove(); delete cards[id]; } });
 		placeCards();
 		state.order.forEach(renderStatus);
 		renderChips();
@@ -430,7 +443,7 @@
 		const liveNames = state.order.filter(id => state.conns[id].state === "live").map(id => state.conns[id].label || PLATFORMS[state.conns[id].platform].label);
 		$("wlSub").textContent = liveNames.length
 			? `Sedang live: ${liveNames.join(", ")}. Tutup popup ini untuk lihat komentarnya.`
-			: "Belum ada live yang tersambung. Pilih platform untuk mulai — tiap akun dapat kolom sendiri: preview di kiri, komentar di kanan.";
+			: "Belum ada live yang tersambung. Pilih platform untuk mulai — tiap akun dapat kolom komentar sendiri. Video live ada di tombol 📺 Preview di atas.";
 	}
 
 	// Shopee needs a one-time permission from the seller account.
@@ -678,6 +691,23 @@
 		}
 	}
 
+	// ---------- live preview window ----------
+	var previewOpen = false;
+	function updatePreviewCount() {
+		const n = state.order.filter(id => state.conns[id]?.state === "live" && state.conns[id]?.preview).length;
+		$("previewCount").textContent = n ? String(n) : "";
+		$("pvEmpty").hidden = n > 0;
+	}
+	function setPreviewOpen(open) {
+		previewOpen = open;
+		$("previewModal").hidden = !open;
+		state.order.forEach(id => { if (cards[id]) { cards[id].pvKey = null; renderPreview(id); } });
+	}
+	$("previewBtn").addEventListener("click", () => { closeWelcome(); setPreviewOpen(true); });
+	$("previewClose").addEventListener("click", () => setPreviewOpen(false));
+	$("previewModal").addEventListener("click", e => { if (e.target.id === "previewModal") setPreviewOpen(false); });
+	document.addEventListener("keydown", e => { if (e.key === "Escape" && previewOpen && !document.fullscreenElement) setPreviewOpen(false); });
+
 	// ---------- live preview ----------
 	function stopPreview(c) {
 		if (c.hls) { try { c.hls.destroy(); } catch {} c.hls = null; }
@@ -690,9 +720,13 @@
 		const s = state.conns[id], c = cards[id];
 		if (!s || !c) return;
 		const p = s.state === "live" && s.preview ? s.preview : null;
-		const hidden = localStorage.getItem("pvHide:" + id) === "1";
-		c.pvBtn.style.display = p ? "" : "none";
-		c.pvBtn.textContent = hidden ? "Tampilkan preview" : "Sembunyikan preview";
+		// Videos only play while the Preview window is open (saves bandwidth on the live PC).
+		const hidden = !previewOpen;
+		c.pvBtn.style.display = "none";
+		c.pvTile.hidden = !p;
+		c.pvName.textContent = s.label || PLATFORMS[s.platform].label;
+		c.pvSt.textContent = s.viewers != null ? "👁 " + fmtNum(s.viewers) + " penonton" : "● Live";
+		updatePreviewCount();
 		// Live numbers (Shopee stats) change often: update them in place instead of rebuilding the preview.
 		const key = p && !hidden ? JSON.stringify({ ...p, metrics: undefined, metricsAt: undefined }) : "";
 		if (key === c.pvKey) { if (p?.type === "stats" && c.pvStats) fillStats(c.pvStats, p); return; }
@@ -700,7 +734,6 @@
 		stopPreview(c);
 		c.pvViewers = null; c.pvStats = null;
 		c.pv.hidden = !key;
-		c.pbody.classList.toggle("nopv", !key);
 		if (!key) return;
 		const big = el("button", "pv-pill", "⛶");
 		big.type = "button";
@@ -1146,13 +1179,12 @@
 	}
 
 	function renderPinStatus() {
-		const box = $("pinStatus");
+		const boxes = [$("pinStatus"), $("pinStatusBig")];
 		if (!prod.expected) {
-			box.innerHTML = '<div class="muted">Pilih produk lalu klik <b>Pin</b>: Shopee ter-pin otomatis, TikTok dicek apakah host sudah pin produk yang sama.</div>';
+			boxes.forEach(box => box.innerHTML = '<div class="muted">Pilih produk lalu klik <b>Pin</b>: Shopee ter-pin otomatis, TikTok dicek apakah host sudah pin produk yang sama.</div>');
 			return;
 		}
-		box.textContent = "";
-		box.appendChild(el("div", "cur", `📌 #${prod.expected.no ?? "?"} ${prod.expected.name}`));
+		const cur = el("div", "cur", `📌 #${prod.expected.no ?? "?"} ${prod.expected.name}`);
 		const row = el("div", "row");
 		const shopeeOk = prod.shown && String(prod.shown.id) === String(prod.expected.id);
 		row.appendChild(el("span", "pchip " + (shopeeOk ? "ok" : "wait"), shopeeOk ? "Shopee ✓ ter-pin" : "Shopee ⏳"));
@@ -1170,46 +1202,158 @@
 			}
 		});
 		row.appendChild(el("span", "pchip off", "Facebook: tidak ada fitur pin"));
-		box.appendChild(row);
+		boxes.forEach(box => { box.textContent = ""; box.appendChild(cur.cloneNode(true)); box.appendChild(row.cloneNode(true)); });
 	}
 
+	// Search: every word typed must appear in the name (or be the cart number).
+	// "12" or "#12" puts product no. 12 first; "pe 8" finds "PE ... X8 ... 8 Braid".
+	const fold = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+	function searchProducts(q) {
+		const words = fold(q).replace(/#/g, " ").split(/\s+/).filter(Boolean);
+		const isShown = it => prod.shown && String(prod.shown.id) === String(it.id);
+		if (!words.length) {
+			// Pinned product on top so the current one is always visible.
+			return prod.items.slice().sort((a, b) => isShown(b) - isShown(a));
+		}
+		const out = [];
+		prod.items.forEach((it, i) => {
+			const name = fold(it.name), no = String(it.no ?? ""), toks = name.split(/[^a-z0-9]+/);
+			let score = 0;
+			for (const w of words) {
+				const atStart = toks.some(t => t.startsWith(w));
+				if (/^\d+$/.test(w) && w === no) score += 100;
+				else if (atStart) score += 10;
+				// Short letters ("pe", "ul") only count at the start of a word, so "pe" doesn't hit "SuPEr".
+				else if (name.includes(w) && (w.length > 2 || /\d/.test(w))) score += 4;
+				else return;
+			}
+			out.push({ it, score, i });
+		});
+		return out.sort((a, b) => b.score - a.score || a.i - b.i).map(x => x.it);
+	}
+	function highlight(text, q) {
+		const words = fold(q).replace(/#/g, " ").split(/\s+/).filter(w => w.length > 1);
+		const frag = document.createDocumentFragment();
+		if (!words.length) { frag.append(text); return frag; }
+		const f = fold(text), marks = new Array(text.length).fill(false);
+		words.forEach(w => { let i = f.indexOf(w); while (i >= 0) { for (let k = i; k < i + w.length; k++) marks[k] = true; i = f.indexOf(w, i + w.length); } });
+		let i = 0;
+		while (i < text.length) {
+			let j = i; while (j < text.length && marks[j] === marks[i]) j++;
+			const part = text.slice(i, j);
+			frag.append(marks[i] ? el("mark", null, part) : part);
+			i = j;
+		}
+		return frag;
+	}
+
+	async function pinItem(it, b) {
+		const label = b.textContent;
+		document.querySelectorAll(".pinbtn").forEach(x => x.disabled = true);
+		b.textContent = "Mem-pin…";
+		const r = await fetch("/api/products/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: it.id }) }).then(x => x.json()).catch(() => ({ error: "Server dashboard tidak merespons" }));
+		document.querySelectorAll(".pinbtn").forEach(x => x.disabled = false);
+		b.textContent = label;
+		if (r.error) return toast(escapeHtml(r.error), 9000);
+		prod.expected = r.expected;
+		const fbMsg = !r.fb ? "" : r.fb.ok ? " Facebook: Page sudah komentar produk ini." : ` <br>Facebook gagal komentar: ${escapeHtml(r.fb.error)}`;
+		const ttMsg = r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
+		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error ? 15000 : 8000);
+		loadProducts();
+	}
+
+	function productImg(it, cls) {
+		if (!it.image) return el("div", cls || "noimg");
+		const im = el("img"); im.src = it.image; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer";
+		return im;
+	}
+	function priceLine(it) {
+		const pp = el("div", "pp");
+		pp.appendChild(el("b", null, rupiah(it.price)));
+		if (it.original && it.original !== it.price) pp.append(" · normal " + rupiah(it.original));
+		return pp;
+	}
+	function pinButton(it, shown) {
+		const b = el("button", "btn primary pinbtn", shown ? "📌 Pin lagi" : "📌 Pin");
+		b.type = "button";
+		b.onclick = () => pinItem(it, b);
+		return b;
+	}
+
+	var pinBigOpen = false;
 	function renderProducts() {
-		const list = $("prodList");
-		$("prodCount").textContent = prod.items.length ? prod.items.length + " produk" : "";
-		list.textContent = "";
-		if (prod.error) { list.appendChild(el("div", "muted", prod.error)); renderPinStatus(); return; }
-		const f = prod.filter;
-		prod.items.filter(it => !f || String(it.no) === f || it.name.toLowerCase().includes(f)).forEach(it => {
-			const row = el("div", "prod" + (prod.shown && String(prod.shown.id) === String(it.id) ? " shown" : ""));
+		const list = $("prodList"), grid = $("pinGrid");
+		const countTxt = prod.items.length ? prod.items.length + " produk" : "";
+		$("prodCount").textContent = countTxt;
+		$("pinModalCount").textContent = countTxt ? "· " + countTxt : "";
+		const keepScroll = [list.scrollTop, grid.scrollTop];
+		list.textContent = ""; grid.textContent = "";
+		if (prod.error) { list.appendChild(el("div", "muted", prod.error)); grid.appendChild(el("div", "pm-empty", prod.error)); renderPinStatus(); return; }
+		const isShown = it => prod.shown && String(prod.shown.id) === String(it.id);
+
+		const items = searchProducts(prod.filter);
+		if (!items.length) list.appendChild(el("div", "muted", prod.items.length ? `Tidak ada produk cocok dengan “${prod.filter}”.` : "Belum ada produk di keranjang Shopee."));
+		items.forEach(it => {
+			const shown = isShown(it);
+			const row = el("div", "prod" + (shown ? " shown" : ""));
 			row.appendChild(el("span", "no", it.no ?? ""));
-			if (it.image) { const im = el("img"); im.src = it.image; im.alt = ""; im.loading = "lazy"; im.referrerPolicy = "no-referrer"; row.appendChild(im); }
+			row.appendChild(productImg(it));
 			const pn = el("div", "pn");
-			pn.appendChild(el("div", null, it.name));
-			const pp = el("div", "pp");
-			pp.appendChild(el("b", null, rupiah(it.price)));
-			if (it.original && it.original !== it.price) pp.append(" · normal " + rupiah(it.original));
+			const nm = el("div"); nm.appendChild(highlight(it.name, prod.filter)); pn.appendChild(nm);
+			const pp = priceLine(it);
+			if (shown) pp.prepend(el("span", "nowtag", "● Sedang di-pin · "));
 			pn.appendChild(pp);
 			row.appendChild(pn);
-			const b = el("button", "btn primary sm", "📌 Pin");
-			b.type = "button";
-			b.onclick = async () => {
-				b.disabled = true; b.textContent = "…";
-				const r = await fetch("/api/products/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: it.id }) }).then(x => x.json()).catch(() => ({ error: "Server dashboard tidak merespons" }));
-				b.disabled = false; b.textContent = "📌 Pin";
-				if (r.error) return toast(escapeHtml(r.error), 9000);
-				prod.expected = r.expected;
-				const fbMsg = !r.fb ? "" : r.fb.ok ? " Facebook: Page sudah komentar produk ini." : ` <br>Facebook gagal komentar: ${escapeHtml(r.fb.error)}`;
-				const ttMsg = r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
-				toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error ? 15000 : 8000);
-				loadProducts();
-			};
-			row.appendChild(b);
+			row.appendChild(pinButton(it, shown));
 			list.appendChild(row);
 		});
+
+		if (pinBigOpen) {
+			const big = searchProducts(prod.bigFilter || "");
+			if (!big.length) grid.appendChild(el("div", "pm-empty", prod.items.length ? `Tidak ada produk cocok dengan “${prod.bigFilter}”.` : "Belum ada produk di keranjang Shopee."));
+			big.forEach(it => {
+				const shown = isShown(it);
+				const card = el("div", "pm-card" + (shown ? " shown" : ""));
+				card.appendChild(productImg(it));
+				card.appendChild(el("span", "no", "#" + (it.no ?? "")));
+				if (shown) card.appendChild(el("span", "nowtag", "● Sedang di-pin"));
+				const body = el("div", "pmb");
+				const nm = el("div", "pmn"); nm.title = it.name; nm.appendChild(highlight(it.name, prod.bigFilter || "")); body.appendChild(nm);
+				body.appendChild(priceLine(it));
+				body.appendChild(pinButton(it, shown));
+				card.appendChild(body);
+				grid.appendChild(card);
+			});
+		}
+		[list.scrollTop, grid.scrollTop] = keepScroll;
 		renderPinStatus();
 	}
 
-	$("prodSearch").addEventListener("input", e => { prod.filter = e.target.value.trim().toLowerCase(); renderProducts(); });
+	function setPinBig(open) {
+		pinBigOpen = open;
+		$("pinModal").hidden = !open;
+		if (open) {
+			closeWelcome();
+			$("pinSearchBig").value = prod.filter || "";
+			prod.bigFilter = prod.filter || "";
+			renderProducts();
+			$("pinGrid").scrollTop = 0;
+			setTimeout(() => $("pinSearchBig").focus(), 30);
+		} else renderProducts();
+	}
+	$("pinBigBtn").onclick = () => setPinBig(true);
+	$("pinClose").onclick = () => setPinBig(false);
+	$("pinModal").addEventListener("click", e => { if (e.target.id === "pinModal") setPinBig(false); });
+	$("pinSearchBig").addEventListener("input", e => { prod.bigFilter = e.target.value.trim(); renderProducts(); $("pinGrid").scrollTop = 0; });
+	$("prodSearch").addEventListener("input", e => { prod.filter = e.target.value.trim(); renderProducts(); $("prodList").scrollTop = 0; });
+	document.addEventListener("keydown", e => {
+		if (e.key === "Escape" && pinBigOpen) { if (e.target.id === "pinSearchBig" && e.target.value) { e.target.value = ""; prod.bigFilter = ""; renderProducts(); } else setPinBig(false); return; }
+		// "/" jumps to the product search from anywhere (not while typing elsewhere).
+		if (e.key === "/" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "")) {
+			e.preventDefault();
+			(pinBigOpen ? $("pinSearchBig") : $("prodSearch")).focus();
+		}
+	});
 	setInterval(() => loadProducts(), 8000);
 	setInterval(renderPinStatus, 5000);
 	loadProducts();
