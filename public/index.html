@@ -74,6 +74,16 @@ h1{font-size:15px;margin:0;font-weight:650;letter-spacing:-.01em;line-height:1.1
 @keyframes wlpop{from{transform:translateY(14px) scale(.97);opacity:0}}
 .wl-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:9px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--muted);font-size:18px;line-height:1}
 .wl-close:hover{color:var(--text)}
+.pc-card{gap:14px;color:var(--text)}
+.pc-card h2{margin:0;font-size:20px}
+.pc-card h3{margin:6px 0 0;font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em}
+.pc-step{background:rgba(14,15,17,.55);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.pc-step b{font-size:14px}
+.pc-step ol,.pc-card ul{margin:0;padding-left:20px;color:var(--muted);font-size:13px;line-height:1.6}
+.pc-step ol b,.pc-card ul b{color:var(--text);font-size:inherit}
+.pc-code{display:flex;gap:6px;align-items:stretch}
+.pc-code code{flex:1;min-width:0;background:#0b0c0e;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px ui-monospace,Menlo,monospace;color:#d6d3cd;word-break:break-all}
+.pc-note{font-size:12px;color:var(--muted)}
 .lanes-empty{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);padding:26px 26px 22px;display:flex;flex-direction:column;gap:18px;color:var(--muted);
 	background:radial-gradient(120% 140% at 100% 0%,rgba(245,197,66,.13),transparent 55%),radial-gradient(90% 120% at 0% 100%,rgba(239,68,68,.08),transparent 60%),var(--panel)}
 .lanes-empty[hidden]{display:none}
@@ -376,6 +386,7 @@ body.view-all .pbody.nopv{display:none}
 		</div>
 		<span class="spacer"></span>
 		<div class="actions">
+			<button class="btn" id="pcBtn" type="button">🧰 Alat PC live</button>
 			<a class="btn" href="sop.html" target="_blank" rel="noopener">📋 SOP</a>
 			<button class="btn" id="reportsBtn" title="Laporan komentar setiap live yang sudah selesai">📄 Laporan <span class="count" id="reportCount"></span></button>
 			<a class="btn" id="logoutBtn" href="/logout" hidden title="Keluar dari dashboard">Keluar</a>
@@ -410,6 +421,37 @@ body.view-all .pbody.nopv{display:none}
 					<button class="newpill" id="newPill">↓ Pesan baru</button>
 				</div>
 			</div>
+			<div class="wl-overlay" id="pcModal" hidden role="dialog" aria-modal="true" aria-label="Alat PC live">
+			<div class="lanes-empty pc-card">
+				<button class="wl-close" id="pcClose" type="button" title="Tutup (Esc)">×</button>
+				<div><div class="wl-hello">Pasang sekali di tiap PC live</div><h2>🧰 Alat PC live — biar semuanya otomatis</h2></div>
+
+				<div class="pc-step">
+					<b>1. Helper Shopee — kartu Shopee nyambung sendiri</b>
+					<ol><li>Di PC live, buka <b>PowerShell</b> (tekan tombol Windows, ketik PowerShell).</li><li>Klik <b>Copy</b>, tempel di PowerShell, tekan Enter.</li><li>Muncul tulisan hijau <b>"Terpasang"</b> = beres. Helper jalan sendiri tiap PC nyala.</li></ol>
+					<div class="pc-code"><code id="pcShopeeCmd">memuat…</code><button class="btn sm" type="button" data-copy="pcShopeeCmd">Copy</button></div>
+				</div>
+
+				<div class="pc-step">
+					<b>2. Ekstensi TikTok Pin — produk ikut ter-pin di TikTok</b>
+					<ol><li><a class="btn sm primary" href="downloads/mij-tiktok-pin.zip" download>⬇ Download ekstensi</a> lalu ekstrak (klik kanan → Extract All).</li>
+					<li>Chrome → buka <b>chrome://extensions</b> → nyalakan <b>Developer mode</b> (kanan atas) → <b>Load unpacked</b> → pilih folder <b>tiktok-pin-extension</b>.</li>
+					<li>Klik ikon puzzle 🧩 → 📌 MIJ TikTok Pin → isi dua kolom ini → <b>Simpan</b>.</li></ol>
+					<div class="pc-code"><code id="pcAddr">memuat…</code><button class="btn sm" type="button" data-copy="pcAddr">Copy alamat</button></div>
+					<div class="pc-code"><code id="pcKey">memuat…</code><button class="btn sm" type="button" data-copy="pcKey">Copy kunci</button></div>
+				</div>
+
+				<h3>Cara pakai tiap live</h3>
+				<ul>
+					<li><b>Shopee:</b> mulai live di Shopee Live Studio — kartu Shopee tersambung sendiri (±10 detik). Daftar produk muncul di panel kanan.</li>
+					<li><b>Facebook:</b> mulai live di Page — kartu Facebook tersambung sendiri.</li>
+					<li><b>TikTok:</b> ketik username di kartu TikTok lalu <b>Sambungkan</b> (sekali; setelah dashboard restart tersambung lagi sendiri). Untuk pin, biarkan halaman LIVE TikTok yang ada daftar produk + tombol Pin tetap terbuka di Chrome PC live.</li>
+					<li><b>Pin produk:</b> klik <b>Pin</b> di panel Produk live → Shopee ter-pin, TikTok ikut di-pin oleh ekstensi, Page Facebook komentar nama produk + link.</li>
+					<li><b>Laporan:</b> dibuat otomatis setiap live selesai — lihat tombol <b>Laporan</b>.</li>
+				</ul>
+				<div class="pc-note">Kunci di atas hanya untuk alat PC live. Jangan dibagikan ke luar tim.</div>
+			</div>
+			</div>
 			<div class="wl-overlay" id="lanesEmpty" role="dialog" aria-modal="true" aria-label="Mulai live">
 			<div class="lanes-empty">
 				<button class="wl-close" id="wlClose" type="button" title="Tutup (Esc)">×</button>
@@ -419,7 +461,7 @@ body.view-all .pbody.nopv{display:none}
 					<div class="wl-sub">Belum ada live yang tersambung. Pilih platform untuk mulai — tiap akun dapat kolom sendiri: preview di kiri, komentar di kanan.</div>
 				</div>
 				<div class="wl-tiles" id="wlTiles"></div>
-				<div class="wl-foot"><button class="btn sm" id="demoBtn" type="button">Lihat contoh tampilan</button><span>atau buka <a href="sop.html" target="_blank" rel="noopener" style="color:var(--accent)">SOP live</a></span><button class="btn sm ghost" id="wlLater" type="button" style="margin-left:auto">Nanti saja</button></div>
+				<div class="wl-foot"><button class="btn sm" id="wlPcBtn" type="button">🧰 Pasang alat PC live</button><button class="btn sm" id="demoBtn" type="button">Lihat contoh tampilan</button><span>atau buka <a href="sop.html" target="_blank" rel="noopener" style="color:var(--accent)">SOP live</a></span><button class="btn sm ghost" id="wlLater" type="button" style="margin-left:auto">Nanti saja</button></div>
 			</div>
 			</div>
 			<div class="setup-title">Akun lain</div>

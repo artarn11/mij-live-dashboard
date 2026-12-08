@@ -330,7 +330,7 @@ function removeConn(id) {
 }
 
 // ---------- http ----------
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".zip": "application/zip" };
 
 function readBody(req) {
 	return new Promise((resolve, reject) => {
@@ -452,6 +452,8 @@ const server = http.createServer(async (req, res) => {
 		if (url.pathname.startsWith("/api/") || url.pathname === "/events" || url.pathname === "/hls") return json(res, 401, { error: "Belum login" });
 		return redirect(res, "/login");
 	}
+	// For the "Alat PC live" panel (logged-in team only): the address and key the live PC tools need.
+	if (req.method === "GET" && url.pathname === "/api/pc-setup") return json(res, 200, { dashboard: PUBLIC_URL, key: (process.env.INGEST_KEY || "").trim() });
 	if (req.method === "GET" && url.pathname === "/api/auth") return json(res, 200, { enabled: auth.authEnabled() && !fromThisComputer, shopeeWatch: LOCAL_WATCH && fromThisComputer });
 
 	// ---------- login callbacks (one click, no copy-paste when PUBLIC_URL is the real domain) ----------
