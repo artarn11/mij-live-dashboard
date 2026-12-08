@@ -364,26 +364,6 @@
 	$("lanesEmpty").addEventListener("click", e => { if (e.target === e.currentTarget) closeWelcome(); });
 	document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("lanesEmpty").hidden) closeWelcome(); });
 
-	// "Alat PC live": downloads + one-time install steps for the live PCs, with the real address/key filled in.
-	const pcModal = $("pcModal");
-	const closePc = () => { pcModal.hidden = true; };
-	$("pcBtn").onclick = async () => {
-		closeWelcome();
-		pcModal.hidden = false;
-		const r = await fetch("/api/pc-setup").then(x => x.json()).catch(() => ({}));
-		const base = r.dashboard || location.origin, key = r.key || "(INGEST_KEY belum diisi di .env server)";
-		$("pcShopeeCmd").textContent = `iwr ${base}/shopee-helper.ps1 -OutFile $env:TEMP\\sh.ps1; powershell -ExecutionPolicy Bypass -File $env:TEMP\\sh.ps1 -Install -Dashboard ${base} -Key ${key}`;
-		$("pcAddr").textContent = base;
-		$("pcKey").textContent = key;
-	};
-	$("wlPcBtn").onclick = () => $("pcBtn").onclick();
-	$("pcClose").onclick = closePc;
-	pcModal.addEventListener("click", e => { if (e.target === pcModal) closePc(); });
-	document.addEventListener("keydown", e => { if (e.key === "Escape" && !pcModal.hidden) closePc(); });
-	pcModal.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
-		await navigator.clipboard.writeText($(b.dataset.copy).textContent).catch(() => {});
-		const t = b.textContent; b.textContent = "✓ Tersalin"; setTimeout(() => { b.textContent = t; }, 1500);
-	});
 	// Bring a card into view and put the cursor where the user acts next.
 	function goToCard(id, focusSel) {
 		const c = cards[id];

@@ -5,46 +5,104 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SOP Live — Live Chat MIJ</title>
 <style>
-:root{--text:#1d1b18;--muted:#6f6a62;--line:#e6e3de;--bg:#f7f6f3;--panel:#fff;--ok:#1f8a4c;--tt:#111;--fb:#1877f2;--sh:#ee4d2d}
+:root{--bg:#0e0f11;--panel:#16181b;--panel-2:#1c1f23;--line:#2a2e34;--line-2:#363b42;--text:#eceae6;--muted:#9a978f;--accent:#f5c542;--ok:#34d399;--tt:#25f4ee;--fb:#1877f2;--sh:#ee4d2d}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:32px 20px 60px}
-h1{font-size:26px;margin:0 0 4px}
-.sub{color:var(--muted);margin-bottom:22px}
-section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px}
-h2{font-size:19px;margin:0 0 12px}
-label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
-label:first-of-type{border-top:none;padding-top:0}
-input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--ok)}
-label.done span{color:var(--muted);text-decoration:line-through}
-.p{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px}
-.tt{background:var(--tt)}.fb{background:var(--fb)}.sh{background:var(--sh)}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:820px;margin:0 auto;padding:20px 18px 60px}
+.top{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:18px;position:sticky;top:8px;z-index:5}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--accent);color:#1a1a1a;display:grid;place-items:center;font-weight:800;font-size:13px}
+.top h1{font-size:17px;margin:0;flex:1}
+.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.back{color:var(--text);text-decoration:none;border:1px solid var(--line-2);background:var(--panel-2);border-radius:9px;padding:7px 12px;font-weight:550;font-size:14px;white-space:nowrap}
+.back:hover{border-color:#5b6470}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+nav.toc a{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--panel)}
+nav.toc a:hover{color:var(--text);border-color:var(--line-2)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:14px;scroll-margin-top:80px}
+section.setup{border-color:rgba(245,197,66,.35);background:linear-gradient(180deg,rgba(245,197,66,.06),transparent 120px),var(--panel)}
+h2{font-size:18px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.num{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#1a1a1a;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.note{font-size:13.5px;color:var(--muted);margin:0 0 14px}
+.tool{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px}
+h3{font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+ol.steps{margin:0 0 10px;padding-left:20px;color:var(--muted);font-size:14px}
+ol.steps li{margin:5px 0}
+ol.steps b{color:var(--text)}
+label{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;font-size:14.5px}
+label:first-of-type{border-top:none;padding-top:4px}
+input{width:19px;height:19px;margin-top:2px;flex:none;accent-color:var(--ok)}
+label.done>span{color:var(--muted);text-decoration:line-through}
+.p{display:inline-block;font-size:11.5px;font-weight:700;color:#fff;border-radius:6px;padding:1px 7px;margin-right:4px;vertical-align:1px;letter-spacing:.02em}
+.tt{background:#000;border:1px solid #333;color:var(--tt)}.fb{background:var(--fb)}.sh{background:var(--sh)}
 b{font-weight:650}
-code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:14px}
-.bar{display:flex;gap:8px;margin-top:6px}
-button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel);padding:7px 14px;border-radius:8px;cursor:pointer}
-@media print{body{background:#fff}.bar{display:none}}
+code{background:var(--panel-2);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:13px;color:#d6d3cd}
+.code{display:flex;gap:8px;align-items:stretch;margin:6px 0}
+.code code{flex:1;min-width:0;padding:9px 11px;font:12.5px ui-monospace,Menlo,monospace;word-break:break-all;background:#0b0c0e;border-radius:9px}
+.lbl{font-size:12px;color:var(--muted);margin:10px 0 2px}
+button,.dl{font:inherit;font-size:13.5px;font-weight:600;border:1px solid var(--line-2);background:var(--panel-2);color:var(--text);padding:7px 14px;border-radius:9px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover{border-color:#5b6470}
+.dl{background:var(--accent);border-color:var(--accent);color:#1a1a1a}
+.bar{display:flex;gap:8px;margin-top:10px}
+@media (max-width:560px){.code{flex-direction:column}.top h1 small{display:none}}
+@media print{body{background:#fff;color:#000}.bar,.top,nav.toc,.setup{display:none}section{border-color:#ccc;background:#fff}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>SOP Live</h1>
-<div class="sub">Dikerjakan setelah live di OBS sudah jalan. Centang tiap langkah.</div>
+<div class="top"><div class="logo">MIJ</div><h1>SOP Live<small>Bagian 0 sekali per PC live · bagian 1–3 setiap live, centang tiap langkah</small></h1><a class="back" href="/">← Dashboard</a></div>
+<nav class="toc"><a href="#persiapan">0 · Persiapan PC</a><a href="#mulai">1 · Mulai live</a><a href="#pin">2 · Pin produk</a><a href="#selesai">3 · Setelah live</a></nav>
 
-<section>
-	<h2>1. Sambungkan di dashboard</h2>
+<section id="persiapan" class="setup">
+	<h2><span class="num">0</span>Persiapan PC live <span class="p" style="background:var(--line-2)">sekali per PC</span></h2>
+	<p class="note">Buka dashboard di Chrome PC live dan login dulu. Setelah dua alat ini terpasang, Shopee tersambung sendiri dan tombol Pin ikut jalan di TikTok.</p>
+
+	<div class="tool">
+	<h3><span class="p sh">Shopee</span> Helper — kartu Shopee tersambung sendiri</h3>
+	<ol class="steps">
+		<li>Tekan tombol <b>Windows</b>, ketik <b>PowerShell</b>, buka.</li>
+		<li>Klik <b>Copy</b> di bawah, tempel di PowerShell (klik kanan), tekan <b>Enter</b>.</li>
+		<li>Muncul tulisan hijau <b>"Terpasang"</b> = beres. Helper jalan sendiri setiap PC nyala.</li>
+	</ol>
+	<div class="code"><code id="pcShopeeCmd">memuat…</code><button type="button" data-copy="pcShopeeCmd">Copy</button></div>
+	</div>
+
+	<div class="tool">
+	<h3><span class="p tt">TikTok</span> Ekstensi Pin — produk ikut ter-pin di TikTok</h3>
+	<ol class="steps">
+		<li><a class="dl" href="downloads/mij-tiktok-pin.zip" download>⬇ Download ekstensi</a> → klik kanan file-nya → <b>Extract All</b>.</li>
+		<li>Chrome → buka <code>chrome://extensions</code> → nyalakan <b>Developer mode</b> (kanan atas) → <b>Load unpacked</b> → pilih folder <b>tiktok-pin-extension</b>.</li>
+		<li>Klik ikon puzzle 🧩 → <b>📌 MIJ TikTok Pin</b> → isi dua kolom ini → <b>Simpan</b>.</li>
+	</ol>
+	<div class="lbl">Alamat dashboard</div>
+	<div class="code"><code id="pcAddr">memuat…</code><button type="button" data-copy="pcAddr">Copy</button></div>
+	<div class="lbl">Kunci (INGEST_KEY) — hanya untuk alat PC live, jangan dibagikan ke luar tim</div>
+	<div class="code"><code id="pcKey">memuat…</code><button type="button" data-copy="pcKey">Copy</button></div>
+	</div>
+</section>
+
+<section id="mulai">
+	<h2><span class="num">1</span>Mulai live — sambungkan di dashboard</h2>
 	<div class="checks" data-group="1">
-		<label><input type="checkbox"><span><span class="p tt">TikTok</span> Isi <b>username akun TikTok</b> yang live di kartu TikTok → klik <b>Sambungkan</b>.<br>Kalau live di 2 akun: klik <b>+ Akun TikTok</b> → isi username akun kedua → <b>Sambungkan</b>.</span></label>
-		<label><input type="checkbox"><span><span class="p fb">Facebook</span> Tidak perlu apa-apa: setelah <b>Login dengan Facebook</b> sekali, kartu Facebook tersambung sendiri setiap Page mulai live.</span></label>
-		<label><input type="checkbox"><span><span class="p sh">Shopee</span> Di komputer yang menjalankan dashboard: <b>Share → Copy link</b> live Shopee. Dalam ±3 detik kartu Shopee tersambung sendiri (muncul notif 🔗), dashboard tidak perlu dibuka dulu. Kalau tidak tersambung, buka <b>Tempel manual</b> di kartu Shopee.</span></label>
+		<label><input type="checkbox"><span><span class="p sh">Shopee</span> Mulai live di <b>Shopee Live Studio</b>. Kartu Shopee tersambung sendiri dalam ±10 detik (dari helper). Kalau tidak, buka <b>Tempel manual</b> di kartu Shopee dan tempel link live.</span></label>
+		<label><input type="checkbox"><span><span class="p fb">Facebook</span> Mulai live di Page. Kartu Facebook tersambung sendiri — tidak perlu klik apa-apa.</span></label>
+		<label><input type="checkbox"><span><span class="p tt">TikTok</span> Isi <b>username akun TikTok</b> yang live di kartu TikTok → <b>Sambungkan</b>. Live di 2 akun: klik <b>+ Tambah akun TikTok</b> → isi username kedua → <b>Sambungkan</b>.</span></label>
+		<label><input type="checkbox"><span><span class="p tt">TikTok</span> Di Chrome PC live, buka halaman <b>LIVE TikTok</b> yang ada daftar produk + tombol Pin, dan biarkan tetap terbuka selama live.</span></label>
 		<label><input type="checkbox"><span>Pastikan semua kartu tertulis <b>● Terhubung</b> (hijau) dan komentar sudah mulai masuk.</span></label>
 	</div>
 </section>
 
-<section>
-	<h2>2. Setelah live selesai</h2>
+<section id="pin">
+	<h2><span class="num">2</span>Selama live — pin produk</h2>
+	<div class="checks" data-group="3">
+		<label><input type="checkbox"><span>Di panel <b>Produk live</b> (kanan), klik <b>Pin</b> pada produk yang sedang dibahas: Shopee ter-pin, TikTok ikut di-pin oleh ekstensi, Page Facebook komentar nama produk + link.</span></label>
+		<label><input type="checkbox"><span>Pantau kotak <b>Pertanyaan pembeli</b> supaya tidak ada yang kelewat.</span></label>
+	</div>
+</section>
+
+<section id="selesai">
+	<h2><span class="num">3</span>Setelah live selesai</h2>
 	<div class="checks" data-group="2">
-		<label><input type="checkbox"><span>Akhiri live di OBS, lalu klik <b>Putuskan</b> di setiap kartu. Laporan langsung dibuat.</span></label>
+		<label><input type="checkbox"><span>Akhiri live. Shopee &amp; Facebook berhenti sendiri; untuk TikTok klik <b>Putuskan</b> kalau masih tersambung. Laporan dibuat otomatis.</span></label>
 		<label><input type="checkbox"><span>Klik tombol <b>Laporan</b> → buka laporan live tadi.</span></label>
 		<label><input type="checkbox"><span>Klik <b>Simpan sebagai PDF</b>. Kalau datanya mau diolah di Sheets, klik juga <b>Unduh CSV</b>.</span></label>
 		<label><input type="checkbox"><span>Kirim PDF laporan ke grup tim.</span></label>
@@ -67,6 +125,17 @@ document.querySelectorAll(".checks").forEach(g => g.querySelectorAll("input").fo
 		localStorage.setItem(KEY, JSON.stringify(saved));
 	});
 }));
+// Real address + key for the live PC tools (page is only reachable after login).
+fetch("/api/pc-setup").then(r => r.json()).then(r => {
+	const base = r.dashboard || location.origin, key = r.key || "(INGEST_KEY belum diisi di .env server)";
+	document.getElementById("pcShopeeCmd").textContent = `iwr ${base}/shopee-helper.ps1 -OutFile $env:TEMP\\sh.ps1; powershell -ExecutionPolicy Bypass -File $env:TEMP\\sh.ps1 -Install -Dashboard ${base} -Key ${key}`;
+	document.getElementById("pcAddr").textContent = base;
+	document.getElementById("pcKey").textContent = key;
+}).catch(() => {});
+document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+	await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent).catch(() => {});
+	const t = b.textContent; b.textContent = "✓ Tersalin"; setTimeout(() => { b.textContent = t; }, 1500);
+});
 function resetChecks() { localStorage.removeItem(KEY); location.reload(); }
 </script>
 </body>
