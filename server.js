@@ -6,7 +6,8 @@ import { startFacebook, facebookStatus, saveFacebookToken, fbLoginUrl, exchangeF
 import { getLiveItems, getShownItem, pinItem, unpinItem, parseSession, resolveSessionTarget } from "./lib/shopee.js";
 import * as tts from "./lib/tiktokshop.js";
 import { startShopee, authUrl as shopeeAuthUrl, exchangeCode as shopeeExchange, isAuthorized as shopeeAuthorized } from "./lib/shopee.js";
-import { buildReport } from "./lib/report.js";
+import { buildReport, productMentions } from "./lib/report.js";
+import { notify, escTg, telegramReady, createHealthWatch } from "./lib/notify.js";
 import * as auth from "./lib/auth.js";
 import { startWatch as watchShopee } from "./lib/shopee-watch.js";
 import { Readable } from "node:stream";
@@ -95,6 +96,17 @@ function broadcast(type, data) {
 // dashboard is closed mid-live. When the live ends a report is written to
 // reports/ and the session file is moved to data/sessions/done/.
 let productCache = { session: "", at: 0, items: [] };
+// Last known cart (number + name), kept on disk so reports can match comments to products
+// even for TikTok/Facebook lives or after a restart.
+const PRODUCTS_FILE = path.resolve("data/products.json");
+function saveProducts(items) {
+	if (!items?.length) return;
+	try { fs.mkdirSync(path.dirname(PRODUCTS_FILE), { recursive: true }); fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(items.map(it => ({ no: it.no, name: it.name })))); } catch {}
+}
+function knownProducts() {
+	if (productCache.items?.length) return productCache.items.map(it => ({ no: it.no, name: it.name }));
+	try { return JSON.parse(fs.readFileSync(PRODUCTS_FILE, "utf8")); } catch { return []; }
+}
 let shownCache = { at: 0, item: null };
 // Comment text posted on the Facebook live when a product is pinned. Placeholders: {no} {name} {price} {link}
 function fbPinText(it) {
@@ -143,7 +155,7 @@ function writeReport(list, reason) {
 	let name = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}_${who}`;
 	let file = name + ".html", n = 2;
 	while (fs.existsSync(path.join(REPORT_DIR, file))) file = `${name}_${n++}.html`;
-	fs.writeFileSync(path.join(REPORT_DIR, file), buildReport(list, { reason }));
+	fs.writeFileSync(path.join(REPORT_DIR, file), buildReport(list, { reason, products: knownProducts() }));
 	const info = { file, url: "/reports/" + encodeURIComponent(file), label: list.map(s => s.label).join(", "), comments: list.reduce((a, s) => a + s.messages.filter(m => !m.event).length, 0), at: Date.now(), reason: reason || "" };
 	broadcast("report", info);
 	console.log("  Laporan dibuat: reports/" + file);
@@ -161,7 +173,22 @@ function closeSession(id, reason) {
 	try { fs.renameSync(s.file, path.join(done, path.basename(s.file))); } catch {}
 	// Skip empty sessions (e.g. connected for a few seconds, nothing happened)
 	if (!s.messages.length && s.endedAt - s.startedAt < 120000) return null;
-	return writeReport([s], reason);
+	const info = writeReport([s], reason);
+	if (!reason) liveEndedSummary(s, info);
+	return info;
+}
+
+// Short wrap-up to the team group when a live ends by itself.
+function liveEndedSummary(s, info) {
+	if (!telegramReady()) return;
+	const comments = s.messages.filter(m => !m.event && m.text);
+	const mins = Math.round((s.endedAt - s.startedAt) / 60000);
+	const plat = { tiktok: "TikTok", facebook: "Facebook", shopee: "Shopee" }[s.platform] || s.platform;
+	const top = productMentions(comments, knownProducts()).slice(0, 3);
+	let text = `🏁 <b>Live selesai: ${escTg(plat)} ${escTg(s.label)}</b>\n${mins >= 60 ? Math.floor(mins / 60) + " jam " : ""}${mins % 60} menit · ${comments.length} komentar${s.viewersPeak ? ` · puncak ${s.viewersPeak} penonton` : ""}`;
+	if (top.length) text += `\n\nProduk paling ditanya:\n${top.map(p => `• #${escTg(p.no)} ${escTg(String(p.name).slice(0, 60))} (${p.count}×)`).join("\n")}`;
+	text += `\n\n<a href="${PUBLIC_URL}${info.url}">Buka laporan lengkap</a>`;
+	notify(text);
 }
 
 function loadSessionFile(file) {
@@ -235,9 +262,13 @@ function emitFrom(id) {
 	};
 }
 
+const health = createHealthWatch({ publicUrl: PUBLIC_URL, getConns: () => conns, extSeen: () => tiktokExtSeen });
+
 function setStatus(id, patch) {
 	if (!conns[id]) return;
+	const prevState = conns[id].state;
 	Object.assign(conns[id], patch);
+	if (patch.state && patch.state !== prevState) health.onStatus(conns[id]);
 	if (patch.state === "live") {
 		// Came back after a short drop: keep recording into the same session.
 		if (endTimers[id]) { clearTimeout(endTimers[id]); delete endTimers[id]; }
@@ -514,6 +545,7 @@ const server = http.createServer(async (req, res) => {
 			}
 			if (productCache.session !== sessionId || Date.now() - productCache.at > 60000 || url.searchParams.get("refresh")) {
 				productCache = { session: sessionId, at: Date.now(), items: await getLiveItems(sessionId) };
+				saveProducts(productCache.items);
 			}
 			if (Date.now() - shownCache.at > 4000) shownCache = { at: Date.now(), item: await getShownItem(sessionId).catch(() => null) };
 			return json(res, 200, { sessionId, items: productCache.items, shown: shownCache.item, expected: expectedPin });
@@ -593,6 +625,10 @@ const server = http.createServer(async (req, res) => {
 		try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
 		const route = url.pathname.slice(5);
 		if (route === "clear") { history.length = 0; return json(res, 200, { ok: true }); }
+		if (route === "telegram/test") {
+			const r = await notify("✅ Tes notifikasi dari Dashboard Live Chat MIJ. Kalau pesan ini masuk, notifikasi live sudah aktif.");
+			return json(res, r.ok ? 200 : 400, r.ok ? { ok: true } : { error: r.error });
+		}
 		if (route === "report") {
 			// Manual export while live is still running: snapshot, session stays open.
 			// Pick: one account (id), several (ids), one platform (platform), or everything.

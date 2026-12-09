@@ -104,3 +104,10 @@ TikTok tidak punya API pin. Ekstensi ini menerima perintah Pin dari dashboard da
 3. Klik ikon ekstensi 📌 → isi alamat dashboard (`https://live.moncerindonesiajaya.com`) dan kunci (`INGEST_KEY`) → Simpan.
 4. Saat live: buka halaman LIVE TikTok yang menampilkan daftar produk dengan tombol Pin, biarkan tetap terbuka.
 Produk dicocokkan dari nama (nama Shopee dan TikTok boleh sedikit beda). Kalau tidak yakin, ekstensi tidak mengklik dan dashboard memberi tahu.
+
+## Notifikasi Telegram
+Isi di `.env` VPS: `TELEGRAM_BOT_TOKEN` (dari @BotFather) dan `TELEGRAM_CHAT_ID` (ID grup, diawali `-100`). Bot harus sudah dimasukkan ke grup.
+Lalu `sudo systemctl restart mij-live`. Yang dikirim:
+- ⚠️ kartu live putus lebih dari 2 menit (dan ✅ saat tersambung lagi)
+- ⚠️ ekstensi TikTok Pin di PC live tidak terhubung saat TikTok sedang live
+- 🏁 ringkasan + link laporan setiap live selesai
