@@ -1130,8 +1130,8 @@
 		});
 	}
 
-	async function exportNow(id) {
-		const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : {}) }).then(x => x.json()).catch(() => ({ error: "Server dashboard tidak merespons" }));
+	async function exportNow(id, extra) {
+		const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(id ? { id } : extra || {}) }).then(x => x.json()).catch(() => ({ error: "Server dashboard tidak merespons" }));
 		if (r.error) return toast(escapeHtml(r.error), 9000);
 		toast(`Laporan sementara dibuat. <a href="${r.url}" target="_blank" rel="noopener">Buka laporan</a>`, 15000);
 		window.open(r.url, "_blank");
@@ -1145,7 +1145,41 @@
 	$("reportsClose").addEventListener("click", () => { $("reportsModal").hidden = true; });
 	$("reportsModal").addEventListener("click", e => { if (e.target.id === "reportsModal") $("reportsModal").hidden = true; });
 	document.addEventListener("keydown", e => { if (e.key === "Escape") $("reportsModal").hidden = true; });
-	$("exportBtn").addEventListener("click", () => exportNow());
+	// Export menu: everything, one platform (all its accounts), or one account.
+	const PLAT_NAME = { tiktok: "TikTok", facebook: "Facebook", shopee: "Shopee" };
+	const PLAT_ICON = { tiktok: "🎵", facebook: "📘", shopee: "🛍️" };
+	async function openExportMenu() {
+		const m = $("exportMenu");
+		m.textContent = ""; m.appendChild(el("div", "xe", "Memuat live yang sedang berjalan…")); m.hidden = false;
+		const r = await fetch("/api/reports").then(x => x.json()).catch(() => ({ open: [] }));
+		const open = r.open || [];
+		m.textContent = "";
+		if (!open.length) {
+			m.appendChild(el("div", "xe", "Belum ada live yang sedang tercatat. Laporan otomatis dibuat setiap live selesai — lihat 📄 Laporan."));
+			return;
+		}
+		const item = (label, count, fn, cls) => {
+			const b = el("button", cls || null); b.type = "button"; b.setAttribute("role", "menuitem");
+			b.append(label); b.appendChild(el("span", "xc", count + " komentar"));
+			b.onclick = () => { m.hidden = true; fn(); };
+			m.appendChild(b);
+		};
+		const sum = list => list.reduce((a, o) => a + (o.comments || 0), 0);
+		if (open.length > 1) {
+			item("📦 Semua live (gabungan)", sum(open), () => exportNow(null, {}));
+			m.appendChild(el("div", "xsep"));
+		}
+		["tiktok", "facebook", "shopee"].forEach(p => {
+			const list = open.filter(o => o.platform === p);
+			if (!list.length) return;
+			m.appendChild(el("div", "xh", PLAT_NAME[p]));
+			if (list.length > 1) item(`${PLAT_ICON[p]} Semua akun ${PLAT_NAME[p]} (${list.length})`, sum(list), () => exportNow(null, { platform: p }));
+			list.forEach(o => item(`${list.length > 1 ? "" : PLAT_ICON[p] + " "}${o.label}`, o.comments || 0, () => exportNow(o.conn), list.length > 1 ? "sub" : null));
+		});
+	}
+	$("exportBtn").addEventListener("click", e => { e.stopPropagation(); $("exportMenu").hidden ? openExportMenu() : ($("exportMenu").hidden = true); });
+	document.addEventListener("click", e => { if (!e.target.closest(".xwrap")) $("exportMenu").hidden = true; });
+	document.addEventListener("keydown", e => { if (e.key === "Escape") $("exportMenu").hidden = true; });
 
 	// ---------- live cart products & pin ----------
 	// Product order is the same in the Shopee, TikTok and Meta carts, so the

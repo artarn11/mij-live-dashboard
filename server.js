@@ -138,7 +138,8 @@ function writeReport(list, reason) {
 	fs.mkdirSync(REPORT_DIR, { recursive: true });
 	const first = Math.min(...list.map(s => s.startedAt));
 	const d = new Date(first);
-	const who = list.length > 1 ? "gabungan" : `${list[0].platform}_${slug(list[0].label)}`;
+	const plats = [...new Set(list.map(s => s.platform))];
+	const who = list.length === 1 ? `${list[0].platform}_${slug(list[0].label)}` : plats.length === 1 ? `${plats[0]}_semua-akun` : "gabungan";
 	let name = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}_${who}`;
 	let file = name + ".html", n = 2;
 	while (fs.existsSync(path.join(REPORT_DIR, file))) file = `${name}_${n++}.html`;
@@ -482,7 +483,7 @@ const server = http.createServer(async (req, res) => {
 				.map(f => ({ file: f, url: "/reports/" + encodeURIComponent(f), at: fs.statSync(path.join(REPORT_DIR, f)).mtimeMs }))
 				.sort((a, b) => b.at - a.at).slice(0, 100);
 		} catch {}
-		const open = Object.values(sessions).map(s => ({ conn: s.conn, label: s.label, startedAt: s.startedAt, comments: s.messages.filter(m => !m.event).length }));
+		const open = Object.values(sessions).map(s => ({ conn: s.conn, platform: s.platform, label: s.label, startedAt: s.startedAt, comments: s.messages.filter(m => !m.event).length }));
 		return json(res, 200, { reports: list, open });
 	}
 
@@ -594,8 +595,9 @@ const server = http.createServer(async (req, res) => {
 		if (route === "clear") { history.length = 0; return json(res, 200, { ok: true }); }
 		if (route === "report") {
 			// Manual export while live is still running: snapshot, session stays open.
-			const ids = body.id ? [body.id] : Object.keys(sessions);
-			const list = ids.map(i => sessions[i]).filter(Boolean);
+			// Pick: one account (id), several (ids), one platform (platform), or everything.
+			const ids = body.id ? [body.id] : Array.isArray(body.ids) ? body.ids.map(String) : Object.keys(sessions);
+			const list = ids.map(i => sessions[i]).filter(s => s && (!body.platform || s.platform === body.platform));
 			if (!list.length) return json(res, 400, { error: "Belum ada live yang sedang tercatat. Laporan otomatis dibuat setiap live selesai — lihat daftar Laporan." });
 			const info = writeReport(list, "Laporan sementara — diekspor manual saat live masih berjalan (" + new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + ").");
 			return json(res, 200, { ok: true, ...info });

@@ -343,6 +343,18 @@ body.view-all .pbody{display:none}
 .pm-empty{color:var(--muted);padding:30px;text-align:center;grid-column:1/-1}
 @media (max-width:640px){.pm-grid{grid-template-columns:repeat(2,1fr);gap:8px}.pm-card .no{font-size:16px;min-width:36px}}
 
+/* export menu */
+.xwrap{position:relative}
+.xmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:290px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:6px;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+.xmenu[hidden]{display:none}
+.xmenu .xh{font-size:11px;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;padding:8px 10px 4px}
+.xmenu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;color:var(--text);font:inherit;font-size:13.5px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.xmenu button:hover{background:var(--raise)}
+.xmenu button .xc{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.xmenu button.sub{padding-left:26px}
+.xmenu .xe{color:var(--muted);font-size:12.5px;padding:10px;line-height:1.5}
+.xmenu .xsep{height:1px;background:var(--line);margin:4px 6px}
+
 /* ---------- auth boxes, modal, toasts ---------- */
 .shopauth{border:1px dashed var(--line-2);border-radius:10px;padding:10px;margin:0 12px 12px;display:flex;flex-direction:column;gap:6px;background:var(--panel-2)}
 .shopauth[hidden]{display:none}
@@ -433,7 +445,10 @@ body.view-all .pbody{display:none}
 			<button class="btn" id="previewBtn" title="Lihat semua preview live">📺 Preview <span class="count" id="previewCount"></span></button>
 			<button class="btn" id="reportsBtn" title="Laporan komentar setiap live yang sudah selesai">📄 Laporan <span class="count" id="reportCount"></span></button>
 			<a class="btn" id="logoutBtn" href="/logout" hidden title="Keluar dari dashboard">Keluar</a>
-			<button class="btn primary" id="exportBtn" title="Buat laporan sekarang dari live yang sedang berjalan">Export sekarang</button>
+			<div class="xwrap">
+				<button class="btn primary" id="exportBtn" type="button" aria-haspopup="menu" title="Buat laporan sekarang dari live yang sedang berjalan">Export ▾</button>
+				<div class="xmenu" id="exportMenu" role="menu" hidden></div>
+			</div>
 		</div>
 	</header>
 
