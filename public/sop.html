@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SOP Live — Live Chat MIJ</title>
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <style>
 :root{--bg:#0e0f11;--panel:#16181b;--panel-2:#1c1f23;--line:#2a2e34;--line-2:#363b42;--text:#eceae6;--muted:#9a978f;--accent:#f5c542;--ok:#34d399;--tt:#25f4ee;--fb:#1877f2;--sh:#ee4d2d}
 *{box-sizing:border-box}
@@ -45,6 +46,7 @@ button:hover{border-color:#5b6470}
 .bar{display:flex;gap:8px;margin-top:10px}
 @media (max-width:560px){.code{flex-direction:column}.top h1 small{display:none}}
 @media print{body{background:#fff;color:#000}.bar,.top,nav.toc,.setup{display:none}section{border-color:#ccc;background:#fff}}
+html[data-theme="light"]{--bg:#f4f4f1;--panel:#ffffff;--panel-2:#f7f7f4;--line:#e2e0da;--line-2:#cfccc4;--text:#1d1c1a;--muted:#625f58;--ok:#0f9f6e}
 </style>
 </head>
 <body>

@@ -1447,4 +1447,18 @@
 	rerenderFeed();
 	listen();
 	setInterval(renderLive, 5000);
+
+	// Latar terang / gelap, diingat per browser (juga dipakai halaman SOP).
+	function applyTheme(t) {
+		if (t === "light") document.documentElement.dataset.theme = "light";
+		else delete document.documentElement.dataset.theme;
+		$("themeBtn").textContent = t === "light" ? "🌙" : "☀️";
+		$("themeBtn").title = t === "light" ? "Ganti ke latar gelap" : "Ganti ke latar terang";
+	}
+	applyTheme(localStorage.getItem("theme") || "dark");
+	$("themeBtn").onclick = () => {
+		const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+		localStorage.setItem("theme", t);
+		applyTheme(t);
+	};
 })();
