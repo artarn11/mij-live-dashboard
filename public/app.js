@@ -1444,8 +1444,11 @@
 			row.appendChild(cell);
 			const acc = el("div", "acc");
 			if (p.source === "manual" && p.via === "sku") {
-				const tg = el("span", "mtag sku", "✓ SKU"); tg.title = "Dipasangkan lewat kode SKU: " + p.sku; acc.appendChild(tg);
-				if (d.tiktok.length && p.tiktok && !d.tiktok.includes(p.tiktok)) { const w = el("span", "mtag auto", "Belum di live TikTok"); w.title = "Produk TikTok ini belum ada di daftar produk LIVE TikTok yang terbaca ekstensi"; acc.appendChild(w); }
+				const n = (p.tiktokNames || []).length;
+				const tg = el("span", "mtag sku", n > 1 ? `✓ SKU · ${n} listing` : "✓ SKU");
+				tg.title = "Kode SKU: " + p.sku + (n > 1 ? "\nListing TikTok dengan SKU sama (yang di-pin = yang ada di keranjang live TikTok):\n• " + p.tiktokNames.join("\n• ") : "");
+				acc.appendChild(tg);
+				if (d.tiktok.length && ![p.tiktok, ...(p.tiktokNames || [])].some(t => d.tiktok.includes(t))) { const w = el("span", "mtag auto", "Belum di live TikTok"); w.title = "Produk TikTok ini belum ada di daftar produk LIVE TikTok yang terbaca ekstensi"; acc.appendChild(w); }
 			} else if (p.source === "manual") acc.appendChild(el("span", "mtag " + (p.tiktok ? "manual" : "skip"), p.tiktok ? "✓ Pasti" : "Tidak di TikTok"));
 			else {
 				acc.appendChild(el("span", "mtag auto", "Belum dipasangkan"));

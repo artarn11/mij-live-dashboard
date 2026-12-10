@@ -566,7 +566,7 @@ const server = http.createServer(async (req, res) => {
 					const tt = tiktokTargetFor(it, knownProducts());
 					var ttSkip = !!tt.skip;
 					var ttUnpaired = !!tt.unpaired;
-					tiktokPinCmd = tt.target || tt.targetId ? { id: Date.now(), no: it.no, name: it.name, target: tt.target || "", targetId: tt.targetId || "", at: Date.now() } : null;
+					tiktokPinCmd = tt.target || tt.targetId ? { id: Date.now(), no: it.no, name: it.name, target: tt.target || "", targets: tt.targets || [], targetId: tt.targetId || "", at: Date.now() } : null;
 					if (tt.target) expectedPin.tiktok = tt.target;
 					// Facebook: the Page comments the product on its live (no product pin exists there).
 					var fb = null;

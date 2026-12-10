@@ -80,10 +80,12 @@
 		if (!rows.length) return { ok: false, error: "daftar produk dengan tombol Pin tidak terlihat di halaman TikTok" };
 		// Only the TikTok product paired with this Shopee SKU (same seller SKU code). Never a guess:
 		// match by TikTok product ID when the row carries it, else by the exact product name.
-		if (!cmd.target && !cmd.targetId) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
+		if (!cmd.target && !cmd.targetId && !cmd.targets?.length) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
 		let hits = [];
 		if (cmd.targetId) hits = rows.filter(r => (r.row.outerHTML || "").includes(cmd.targetId));
-		if (!hits.length && cmd.target) { const t = norm(cmd.target); hits = rows.filter(r => norm(r.title) === t); }
+		// One Shopee product can have a pair in each TikTok shop: pin the one on this LIVE page.
+		const names = new Set([cmd.target, ...(cmd.targets || [])].filter(Boolean).map(norm));
+		if (!hits.length && names.size) hits = rows.filter(r => names.has(norm(r.title)));
 		const what = `“${(cmd.target || cmd.targetId).slice(0, 60)}”`;
 		if (!hits.length) return { ok: false, error: `produk pasangan ${what} tidak ada di daftar produk LIVE TikTok (belum ditambahkan ke keranjang live, atau nama di TikTok berubah)` };
 		if (hits.length > 1) return { ok: false, error: `ada ${hits.length} produk TikTok yang cocok dengan ${what}, tidak di-pin supaya tidak salah` };
