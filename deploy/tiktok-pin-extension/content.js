@@ -55,14 +55,15 @@
 		const found = pinButtons(), btns = found.map(x => x.b);
 		const rows = [];
 		for (const btn of btns) {
-			let row = btn.parentElement;
-			for (let i = 0; i < 10 && row && row !== document.body; i++) {
-				const inside = btns.filter(b => row.contains(b)).length;
-				if (inside > 1) break;
-				const text = ownText(row).replace(ownText(btn), " ").trim();
-				if (text.length > 12) { rows.push({ btn, row, text, title: titleOf(row, btn) || text, pinned: found.find(x => x.b === btn).kind === "unpin" }); break; }
+			// The row is the LARGEST ancestor that still holds only this one button: a smaller box may hold
+			// only the price/stock part and miss the product name.
+			let row = btn.parentElement, best = null;
+			for (let i = 0; i < 12 && row && row !== document.body; i++) {
+				if (btns.filter(b => row.contains(b)).length > 1) break;
+				if (ownText(row).replace(ownText(btn), " ").trim().length > 12) best = row;
 				row = row.parentElement;
 			}
+			if (best) { const text = ownText(best).replace(ownText(btn), " ").trim(); rows.push({ btn, row: best, text, title: titleOf(best, btn) || text, pinned: found.find(x => x.b === btn).kind === "unpin" }); }
 		}
 		return rows;
 	}
