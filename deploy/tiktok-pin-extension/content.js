@@ -69,7 +69,6 @@
 	}
 
 	function realClick(el) {
-		el.scrollIntoView({ block: "center" });
 		const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
 		const opts = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0 };
 		["pointerdown", "mousedown", "pointerup", "mouseup", "click"].forEach(type =>
@@ -123,8 +122,29 @@
 		if (!cmd.target && !cmd.targetId && !cmd.targets?.length) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
 		const match = matcher(cmd);
 		const what = `“${String(cmd.target || cmd.targets?.[0] || cmd.targetId || "").slice(0, 60)}”`;
+		// Don't move the page more than needed: the host may be looking at this screen.
+		const sc0 = scrollerOf(productRows()[0].row), startTop = sc0 ? sc0.scrollTop : 0;
+		const restore = () => { if (sc0 && sc0.scrollTop !== startTop) { sc0.scrollTop = startTop; sc0.dispatchEvent(new Event("scroll", { bubbles: true })); } };
+		const single = [...new Set([cmd.target, ...(cmd.targets || [])].filter(Boolean))].length <= 1;
+		const onScreen = productRows().filter(match);
+		if (single && onScreen.length === 1) {   // already visible: click without scrolling
+			const r = onScreen[0], label = r.title.slice(0, 80);
+			if (r.pinned) return { ok: true, matched: label, already: true };
+			return await clickPin(r.btn, label);
+		}
 		const scan = await scanList(match);
 		chrome.runtime.sendMessage({ type: "titles", titles: scan.titles }).catch(() => {});
+		try { return await pinFromScan(scan, match, what); } finally { await wait(300); restore(); }
+	}
+	async function clickPin(btn, label) {
+		realClick(btn);
+		await wait(1500);
+		// Pinned now? Some pages swap the button to "Unpin", others show a confirm dialog.
+		const confirm = clickables().find(b => /^\s*(konfirmasi|confirm|ok|ya|pin)\s*$/i.test(ownText(b)) && b.closest('[role="dialog"], [class*="modal" i], [class*="dialog" i], [class*="popover" i]'));
+		if (confirm) { realClick(confirm); await wait(1000); }
+		return { ok: true, matched: label };
+	}
+	async function pinFromScan(scan, match, what) {
 		if (!scan.hits.length) return { ok: false, error: `produk pasangan ${what} tidak ada di keranjang LIVE akun ini (dicek ${scan.titles.length} produk)` };
 		if (scan.hits.length > 1) return { ok: false, error: `${scan.hits.length} produk di keranjang LIVE cocok dengan SKU ini (${scan.hits.map(h => "“" + h.title.slice(0, 40) + "”").join(", ")}) — tidak di-pin supaya tidak salah` };
 		const want = norm(scan.hits[0].title);
@@ -133,15 +153,10 @@
 		if (!best) return { ok: false, error: `produk ${what} ketemu tapi tombol Pin-nya tidak bisa diklik (daftar berubah?)` };
 		const label = best.title.slice(0, 80);
 		if (best.pinned) return { ok: true, matched: label, already: true };
-		realClick(best.btn);
-		await wait(1500);
-		// Pinned now? Some pages swap the button to "Unpin", others show a confirm dialog.
-		const confirm = clickables().find(b => /^\s*(konfirmasi|confirm|ok|ya|pin)\s*$/i.test(ownText(b)) && b.closest('[role="dialog"], [class*="modal" i], [class*="dialog" i], [class*="popover" i]'));
-		if (confirm) { realClick(confirm); await wait(1000); }
-		return { ok: true, matched: label };
+		return await clickPin(best.btn, label);
 	}
 
-	let busy = false, lastPageNote = 0, fullScanned = false;
+	let busy = false, lastPageNote = 0;
 
 	// Instant path: the dashboard tab relayed the command through the extension.
 	chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -175,14 +190,6 @@
 			} }).catch(() => {});
 		}
 		if (!rows.length) return; // only tabs that show a product list take part
-		// Once per page: read the whole LIVE cart so the dashboard can show which products will pin.
-		if (!fullScanned && Date.now() - started > 3000) {
-			fullScanned = true;
-			busy = true;
-			try { const scan = await scanList(() => false); if (scan.sc) { scan.sc.scrollTop = 0; scan.sc.dispatchEvent(new Event("scroll", { bubbles: true })); } chrome.runtime.sendMessage({ type: "titles", titles: scan.titles }).catch(() => {}); }
-			catch {} finally { busy = false; }
-			return;
-		}
 		busy = true;
 		try {
 			// The first seconds after opening the page only record the current command: a refresh never re-pins.

@@ -1308,8 +1308,8 @@
 		if (r.error) return toast(escapeHtml(r.error), 9000);
 		prod.expected = r.expected;
 		const fbMsg = !r.fb ? "" : r.fb.ok ? " Facebook: Page sudah komentar produk ini." : ` <br>Facebook gagal komentar: ${escapeHtml(r.fb.error)}`;
-		const ttMsg = r.tiktokUnpaired ? ` <br>⚠️ TikTok <b>tidak di-pin</b>: #${it.no} belum dipasangkan dengan produk TikTok. Pasangkan di Pin produk → Perbesar → 🔗 Cocokkan TikTok, atau host pin manual.` : r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokCover && r.tiktokCover.live.length ? tiktokCoverMsg(r.tiktokCover, it) : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
-		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error || r.tiktokUnpaired || r.tiktokCover?.missing?.length ? 15000 : 8000);
+		const ttMsg = r.tiktokUnpaired ? ` <br>⚠️ TikTok <b>tidak di-pin</b>: #${it.no} belum dipasangkan dengan produk TikTok. Pasangkan di Pin produk → Perbesar → 🔗 Cocokkan TikTok, atau host pin manual.` : r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokExt || r.tiktokCover?.ready?.length ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
+		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error || r.tiktokUnpaired ? 15000 : 8000);
 		loadProducts();
 	}
 
@@ -1420,12 +1420,7 @@
 		const d = map.data, list = $("mapList");
 		list.textContent = "";
 		const age = d.tiktokAt ? Math.round((Date.now() - d.tiktokAt) / 60000) : null;
-		const ready = Object.entries(d.tiktokAccounts || {}).map(([who, v]) => {
-			const ok = d.pairs.filter(p => p.source === "manual" && [p.tiktok, ...(p.tiktokNames || [])].filter((t, i, a) => t && a.indexOf(t) === i && v.titles.includes(t)).length === 1).length;
-			const mins = Math.round((Date.now() - v.at) / 60000);
-			return `${who}: ${ok}/${d.shopee.length} siap di-pin (keranjang dibaca ${mins < 1 ? "barusan" : mins + " mnt lalu"})`;
-		});
-		$("mapInfo").textContent = ready.length ? "TikTok — " + ready.join(" · ") : d.tiktok.length ? `Daftar TikTok: ${d.tiktok.length} produk (diambil ekstensi ${age < 1 ? "barusan" : age + " menit lalu"}).` : "";
+		$("mapInfo").textContent = d.tiktok.length ? `Daftar TikTok: ${d.tiktok.length} produk (diambil ekstensi ${age < 1 ? "barusan" : age + " menit lalu"}).` : "";
 		const dl = $("ttList"); dl.textContent = "";
 		if (!d.tiktok.length && !d.pairs.some(p => p.source === "manual")) {
 			list.appendChild(el("div", "pm-empty", "Daftar produk TikTok belum ada. Buka halaman Pengelola LIVE TikTok (yang ada tombol Pin) di Chrome PC live yang sudah terpasang ekstensi versi terbaru — daftar produknya terkirim ke sini otomatis."));
@@ -1465,13 +1460,6 @@
 				const tg = el("span", "mtag sku", n > 1 ? `✓ SKU · ${n} listing` : "✓ SKU");
 				tg.title = "Kode SKU: " + p.sku + (n > 1 ? "\nListing TikTok dengan SKU sama (yang di-pin = yang ada di keranjang live TikTok):\n• " + p.tiktokNames.join("\n• ") : "");
 				acc.appendChild(tg);
-				for (const [who, v] of Object.entries(d.tiktokAccounts || {})) {
-					const n = [p.tiktok, ...(p.tiktokNames || [])].filter((t, i, arr) => t && arr.indexOf(t) === i && v.titles.includes(t)).length;
-					const tag = el("span", "mtag " + (n === 1 ? "manual" : "auto"), `${who}: ${n === 1 ? "✓ siap" : n ? "✗ " + n + " listing" : "✗ tidak di keranjang"}`);
-					tag.title = n === 1 ? "Produk pasangannya ada di keranjang LIVE akun ini — Pin akan jalan" : n ? "Lebih dari satu listing dengan SKU sama ada di keranjang LIVE akun ini — tidak akan di-pin. Sisakan satu listing." : "Tidak ada listing dengan SKU ini di keranjang LIVE akun ini — tambahkan ke keranjang live TikTok, atau host pin manual.";
-					tag.style.whiteSpace = "normal";
-					acc.appendChild(tag);
-				}
 			} else if (p.source === "manual") acc.appendChild(el("span", "mtag " + (p.tiktok ? "manual" : "skip"), p.tiktok ? "✓ Pasti" : "Tidak di TikTok"));
 			else {
 				acc.appendChild(el("span", "mtag auto", "Belum dipasangkan"));

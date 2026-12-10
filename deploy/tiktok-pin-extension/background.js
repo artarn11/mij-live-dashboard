@@ -2,8 +2,8 @@
 const DEFAULT_URL = "https://live.moncerindonesiajaya.com";
 
 async function settings() {
-	const s = await chrome.storage.local.get({ url: DEFAULT_URL, key: "", account: "" });
-	return { url: String(s.url || DEFAULT_URL).replace(/\/$/, ""), key: s.key, account: s.account || "" };
+	const s = await chrome.storage.local.get({ url: DEFAULT_URL, key: "" });
+	return { url: String(s.url || DEFAULT_URL).replace(/\/$/, ""), key: s.key, account: "" };
 }
 async function note(status) { await chrome.storage.local.set({ status: { ...status, at: Date.now() } }); }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MIJ TikTok Pin",
-  "version": "1.7.2",
+  "version": "1.8.0",
   "description": "Klik Pin di dashboard Live Chat MIJ, produk yang sama ikut di-pin di halaman LIVE TikTok.",
   "permissions": [
     "storage",
