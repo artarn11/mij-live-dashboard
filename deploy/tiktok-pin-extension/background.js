@@ -11,10 +11,21 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 	(async () => {
 		const { url, key } = await settings();
 		if (msg.type === "check") return reply(await check(url, key));
+		if (msg.type === "relay") return reply(await relay(msg.cmd));
+		if (msg.type === "claim") {
+			// Exactly one tab acts on a command, whether it came by relay or by polling.
+			const { claimed } = await chrome.storage.session.get({ claimed: 0 });
+			if (msg.id <= claimed) return reply({ ok: false });
+			await chrome.storage.session.set({ claimed: msg.id });
+			return reply({ ok: true });
+		}
 		if (msg.type === "page") {
-			// A TikTok tab is open but shows no Pin buttons yet.
-			const { status } = await chrome.storage.local.get({ status: null });
-			if (!status || Date.now() - status.at > 15000 || status.page !== "pin") await chrome.storage.local.set({ page: { at: Date.now(), title: sender.tab?.title || "" } });
+			// Diagnostics per tab/frame; the popup shows the best one (most Pin buttons found).
+			const { pages } = await chrome.storage.session.get({ pages: {} });
+			const k = `${sender.tab?.id}|${sender.frameId}`;
+			pages[k] = { ...msg.diag, title: sender.tab?.title || "", at: Date.now() };
+			for (const [kk, v] of Object.entries(pages)) if (Date.now() - v.at > 20000) delete pages[kk];
+			await chrome.storage.session.set({ pages });
 			return reply({});
 		}
 		if (!key) { await note({ ok: false, text: "Kunci belum diisi" }); return reply({ cmd: null }); }
@@ -58,4 +69,21 @@ async function check(url, key) {
 	} catch (e) {
 		return { ok: false, text: "Alamat dashboard tidak bisa dihubungi (" + e.message + "). Cek alamatnya." };
 	}
+}
+
+// Pin command from the dashboard tab: give it to the TikTok tab/frame that shows Pin buttons.
+async function relay(cmd) {
+	if (!cmd?.id) return {};
+	const { claimed } = await chrome.storage.session.get({ claimed: 0 });
+	if (cmd.id <= claimed) return {};
+	const { pages } = await chrome.storage.session.get({ pages: {} });
+	const targets = Object.entries(pages).filter(([, p]) => p.rows > 0 && Date.now() - p.at < 120000).sort((a, b) => b[1].rows - a[1].rows);
+	for (const [k] of targets) {
+		const [tabId, frameId] = k.split("|").map(Number);
+		try {
+			const r = await chrome.tabs.sendMessage(tabId, { type: "pin", cmd }, { frameId });
+			if (r?.taken) return { ok: true };
+		} catch {}
+	}
+	return {};
 }

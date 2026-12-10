@@ -119,7 +119,7 @@ let expectedPin = null;
 // TikTok has no pin API: a Chrome extension on the live PC fetches this command and clicks Pin itself.
 let tiktokPinCmd = null;       // { id, no, name, at }
 let tiktokExtSeen = 0;         // last time the extension checked in
-const tiktokExtActive = () => Date.now() - tiktokExtSeen < 15000; // last product pinned from the dashboard (TikTok host must pin the same one)
+const tiktokExtActive = () => Date.now() - tiktokExtSeen < 90000; // last product pinned from the dashboard (TikTok host must pin the same one)
 const sessions = {}; // conn id -> session
 const endTimers = {}; // conn id -> pending "live ended" timer
 const END_GRACE_MS = 5 * 60000;
@@ -542,7 +542,7 @@ const server = http.createServer(async (req, res) => {
 					}
 				}
 				shownCache.at = 0;
-				broadcast("pin", { expected: expectedPin });
+				broadcast("pin", { expected: expectedPin, tiktok: tiktokPinCmd });
 				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive() });
 			}
 			if (productCache.session !== sessionId || Date.now() - productCache.at > 60000 || url.searchParams.get("refresh")) {

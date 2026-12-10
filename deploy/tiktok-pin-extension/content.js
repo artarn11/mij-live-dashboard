@@ -2,6 +2,8 @@
 // When the dashboard pins a product, find the same product in this page's product list and click its Pin button.
 (() => {
 	if (window.__mijTikTokPin) return;
+	// Only TikTok / TikTok Shop / Tokopedia seller pages (any subdomain or country domain).
+	if (!/(^|\.)(tiktok|tiktokshop|tiktokglobalshop|tokopedia|bytedance|byteoversea|tiktokv)\.[a-z.]+$/i.test(location.hostname)) return;
 	window.__mijTikTokPin = true;
 
 	const PIN_RE = /^\s*(pin|pin produk|sematkan|semat|tampilkan|show)\s*$/i;
@@ -18,11 +20,33 @@
 	};
 	const visible = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
 	const ownText = el => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
-	const clickables = () => [...document.querySelectorAll('button, [role="button"], a, [class*="button" i], [class*="btn" i]')].filter(visible);
+	const clickables = () => [...document.querySelectorAll('button, [role="button"], a, [class*="button" i], [class*="btn" i], [class*="pin" i], [aria-label], [title], [data-e2e], [data-testid]')].filter(visible);
+
+	// Label of a button: its text, or (icon-only buttons) its aria-label / title / test id / class name.
+	const ATTR_PIN = /(^|[^a-z])(pin|sematkan|semat)([^a-z]|$)/i, ATTR_UNPIN = /(unpin|un-pin|unpinned|lepas|pinned|disematkan)/i;
+	function pinKind(b) {
+		const t = ownText(b);
+		if (t && t.length < 30) {
+			if (UNPIN_RE.test(t)) return "unpin";
+			if (PIN_RE.test(t)) return "pin";
+			if (t.length > 2) return null; // a button with other text
+		}
+		const attrs = [b.getAttribute("aria-label"), b.getAttribute("title"), b.getAttribute("data-e2e"), b.getAttribute("data-testid"),
+			...String(b.getAttribute("class") || "").split(/\s+/).filter(c => /(^|[-_])pin([-_]|$)/i.test(c))].filter(Boolean).join(" ");
+		if (!attrs) return null;
+		if (ATTR_UNPIN.test(attrs)) return "unpin";
+		if (ATTR_PIN.test(attrs)) return "pin";
+		return null;
+	}
 
 	// Each Pin/Unpin button and the product "row" around it (the closest ancestor holding exactly one such button).
+	function pinButtons() {
+		const all = clickables().map(b => ({ b, kind: pinKind(b) })).filter(x => x.kind);
+		// Keep the outermost clickable only (an icon inside a pin button is the same button).
+		return all.filter(x => !all.some(y => y !== x && y.b.contains(x.b)));
+	}
 	function productRows() {
-		const btns = clickables().filter(b => { const t = ownText(b); return t.length < 30 && (PIN_RE.test(t) || UNPIN_RE.test(t)); });
+		const found = pinButtons(), btns = found.map(x => x.b);
 		const rows = [];
 		for (const btn of btns) {
 			let row = btn.parentElement;
@@ -30,7 +54,7 @@
 				const inside = btns.filter(b => row.contains(b)).length;
 				if (inside > 1) break;
 				const text = ownText(row).replace(ownText(btn), " ").trim();
-				if (text.length > 12) { rows.push({ btn, row, text, pinned: UNPIN_RE.test(ownText(btn)) }); break; }
+				if (text.length > 12) { rows.push({ btn, row, text, pinned: found.find(x => x.b === btn).kind === "unpin" }); break; }
 				row = row.parentElement;
 			}
 		}
@@ -62,13 +86,38 @@
 	}
 
 	let busy = false, lastPageNote = 0;
+
+	// Instant path: the dashboard tab relayed the command through the extension.
+	chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+		if (msg?.type !== "pin" || !msg.cmd) return;
+		if (busy || !productRows().length) { reply({ taken: false }); return; }
+		(async () => {
+			const claim = await chrome.runtime.sendMessage({ type: "claim", id: msg.cmd.id });
+			if (!claim?.ok) return reply({ taken: false });
+			busy = true;
+			reply({ taken: true });
+			try {
+				const r = await pin(msg.cmd).catch(e => ({ ok: false, error: e.message }));
+				await chrome.runtime.sendMessage({ type: "result", id: msg.cmd.id, name: msg.cmd.name, ...r });
+			} finally { busy = false; }
+		})();
+		return true;
+	});
 	const started = Date.now();
 	async function tick() {
 		if (busy) return;
-		if (!productRows().length) { // only tabs that show a product list take part
-			if (Date.now() - lastPageNote > 10000) { lastPageNote = Date.now(); chrome.runtime.sendMessage({ type: "page" }).catch(() => {}); }
-			return;
+		const rows = productRows();
+		if (Date.now() - lastPageNote > 5000) {
+			// What this page looks like to the extension, shown in the popup.
+			lastPageNote = Date.now();
+			chrome.runtime.sendMessage({ type: "page", diag: {
+				host: location.hostname, path: location.pathname.slice(0, 60), frame: window !== top ? "iframe" : "tab",
+				rows: rows.length, buttons: pinButtons().length,
+				sample: rows.slice(0, 3).map(r => r.text.slice(0, 50)),
+				pinTexts: [...new Set(clickables().map(ownText).filter(t => /pin|semat/i.test(t) && t.length < 40))].slice(0, 5)
+			} }).catch(() => {});
 		}
+		if (!rows.length) return; // only tabs that show a product list take part
 		busy = true;
 		try {
 			// The first seconds after opening the page only record the current command: a refresh never re-pins.

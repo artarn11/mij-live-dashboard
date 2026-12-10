@@ -1020,7 +1020,11 @@
 			$("toasts").appendChild(t);
 			setTimeout(() => t.remove(), 30000);
 		});
-		es.addEventListener("pin", e => { const d = JSON.parse(e.data); prod.expected = d.expected; renderPinStatus(); });
+		es.addEventListener("pin", e => {
+			const d = JSON.parse(e.data); prod.expected = d.expected; renderPinStatus();
+			// The TikTok Pin extension (if installed in this Chrome) passes this straight to the open TikTok LIVE tab.
+			if (d.tiktok) window.postMessage({ mijPinCmd: d.tiktok }, location.origin);
+		});
 		es.addEventListener("report", e => {
 			const r = JSON.parse(e.data);
 			newReports++;
