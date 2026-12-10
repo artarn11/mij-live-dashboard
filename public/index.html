@@ -356,6 +356,8 @@ body.view-all .pbody{display:none}
 .mtag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;text-align:center;white-space:nowrap}
 .mtag.manual{background:var(--ok-bg);color:var(--ok)}
 .mtag.auto{background:var(--warn-bg);color:var(--warn)}
+.mrow .hint{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.3}
+.mrow .hint b{color:var(--text);font-weight:600}
 .mtag.none{background:var(--raise);color:var(--muted)}
 .mtag.skip{background:var(--raise);color:var(--muted)}
 .mrow .acc{display:flex;flex-direction:column;gap:4px;align-items:stretch}
@@ -580,8 +582,8 @@ html[data-theme="light"] .pc-code code{background:#f1f0ec;color:var(--text)}
 <div class="modal" id="mapModal" hidden>
 	<div class="modal-box map-modal" role="dialog" aria-labelledby="mapTitle">
 		<div class="modal-head"><h2 id="mapTitle">🔗 Cocokkan produk Shopee ↔ TikTok</h2><button class="premove" id="mapClose" title="Tutup (Esc)">×</button></div>
-		<p class="muted" style="padding:2px 0 8px;line-height:1.5">Nama produk di Shopee dan TikTok sering beda. Pilih produk TikTok yang sama untuk tiap SKU Shopee — cukup sekali, tersimpan. Saat klik Pin, ekstensi TikTok mem-pin persis produk pasangannya. <span id="mapInfo"></span></p>
-		<div class="map-tools"><input class="search" id="mapSearch" type="search" placeholder="🔎 Cari produk…" autocomplete="off"><label class="muted" style="padding:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapOnlyTodo"> Hanya yang belum pasti</label><button class="btn sm primary" id="mapAcceptAll" type="button">✓ Terima semua tebakan</button></div>
+		<p class="muted" style="padding:2px 0 8px;line-height:1.5">Nama produk di Shopee dan TikTok sering beda. Pilih produk TikTok yang sama untuk tiap SKU Shopee — cukup sekali, tersimpan. TikTok <b>hanya</b> di-pin untuk SKU yang sudah dipasangkan di sini (tanda ✓ Pasti); yang belum, tidak di-pin sama sekali. <span id="mapInfo"></span></p>
+		<div class="map-tools"><input class="search" id="mapSearch" type="search" placeholder="🔎 Cari produk…" autocomplete="off"><label class="muted" style="padding:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapOnlyTodo"> Hanya yang belum dipasangkan</label></div>
 		<div class="map-list" id="mapList"></div>
 	</div>
 </div>

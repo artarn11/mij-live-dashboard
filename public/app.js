@@ -1296,8 +1296,8 @@
 		if (r.error) return toast(escapeHtml(r.error), 9000);
 		prod.expected = r.expected;
 		const fbMsg = !r.fb ? "" : r.fb.ok ? " Facebook: Page sudah komentar produk ini." : ` <br>Facebook gagal komentar: ${escapeHtml(r.fb.error)}`;
-		const ttMsg = r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
-		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error ? 15000 : 8000);
+		const ttMsg = r.tiktokUnpaired ? ` <br>⚠️ TikTok <b>tidak di-pin</b>: #${it.no} belum dipasangkan dengan produk TikTok. Pasangkan di Pin produk → Perbesar → 🔗 Cocokkan TikTok, atau host pin manual.` : r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
+		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error || r.tiktokUnpaired ? 15000 : 8000);
 		loadProducts();
 	}
 
@@ -1429,17 +1429,27 @@
 			opt("__none", p.source === "none" ? "— pilih produk TikTok —" : "— belum dipasangkan —");
 			opt("__skip", "✕ Tidak ada di TikTok (jangan pin)");
 			d.tiktok.forEach(t => opt(t, t));
-			sel.value = p.source === "manual" && !p.tiktok ? "__skip" : p.tiktok || "__none";
+			// Only confirmed pairs are selected; a suggestion stays a suggestion until clicked.
+			sel.value = p.source === "manual" ? (p.tiktok || "__skip") : "__none";
 			sel.onchange = () => loadMap({ item_id: it.id, tiktok: sel.value === "__none" ? null : sel.value === "__skip" ? "" : sel.value });
-			row.appendChild(sel);
+			const cell = el("div");
+			cell.appendChild(sel);
+			if (p.source === "auto") {
+				const h = el("div", "hint");
+				h.append("Saran: "); h.appendChild(el("b", null, p.tiktok)); h.append(" — cek dulu, lalu klik Pakai.");
+				cell.appendChild(h);
+			}
+			row.appendChild(cell);
 			const acc = el("div", "acc");
 			if (p.source === "manual") acc.appendChild(el("span", "mtag " + (p.tiktok ? "manual" : "skip"), p.tiktok ? "✓ Pasti" : "Tidak di TikTok"));
-			else if (p.source === "auto") {
-				acc.appendChild(el("span", "mtag auto", `Tebakan ${Math.round(Math.min(1, p.score) * 100)}%`));
-				const ok = el("button", "btn sm", "✓ Benar"); ok.type = "button";
-				ok.onclick = () => loadMap({ item_id: it.id, tiktok: p.tiktok });
-				acc.appendChild(ok);
-			} else acc.appendChild(el("span", "mtag none", "Belum ada"));
+			else {
+				acc.appendChild(el("span", "mtag auto", "Belum dipasangkan"));
+				if (p.source === "auto") {
+					const ok = el("button", "btn sm", "Pakai saran"); ok.type = "button";
+					ok.onclick = () => loadMap({ item_id: it.id, tiktok: p.tiktok });
+					acc.appendChild(ok);
+				}
+			}
 			row.appendChild(acc);
 			list.appendChild(row);
 		});
@@ -1450,13 +1460,6 @@
 	$("mapModal").addEventListener("click", e => { if (e.target.id === "mapModal") $("mapModal").hidden = true; });
 	$("mapSearch").addEventListener("input", e => { map.filter = e.target.value.trim(); renderMap(); });
 	$("mapOnlyTodo").addEventListener("change", e => { map.onlyTodo = e.target.checked; renderMap(); });
-	$("mapAcceptAll").onclick = async () => {
-		const autos = (map.data?.pairs || []).filter(p => p.source === "auto");
-		if (!autos.length) return toast("Tidak ada tebakan yang perlu diterima.", 4000);
-		if (!confirm(`Terima ${autos.length} tebakan sebagai pasangan pasti? Cek dulu yang persentasenya rendah.`)) return;
-		for (const p of autos) await fetch("/api/product-map", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: p.id, tiktok: p.tiktok }) });
-		loadMap();
-	};
 	document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("mapModal").hidden) { e.stopImmediatePropagation(); $("mapModal").hidden = true; } }, true);
 	loadMap();
 	setInterval(() => { if (!$("mapModal").hidden || !map.data?.tiktok?.length) loadMap(); }, 30000);

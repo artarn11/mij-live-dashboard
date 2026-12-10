@@ -559,7 +559,8 @@ const server = http.createServer(async (req, res) => {
 					expectedPin = { id: it.id, no: it.no, name: it.name, at: Date.now() };
 					const tt = tiktokTargetFor(it, knownProducts());
 					var ttSkip = !!tt.skip;
-					tiktokPinCmd = tt.skip ? null : { id: Date.now(), no: it.no, name: it.name, target: tt.target || "", at: Date.now() };
+					var ttUnpaired = !!tt.unpaired;
+					tiktokPinCmd = tt.target ? { id: Date.now(), no: it.no, name: it.name, target: tt.target, at: Date.now() } : null;
 					if (tt.target) expectedPin.tiktok = tt.target;
 					// Facebook: the Page comments the product on its live (no product pin exists there).
 					var fb = null;
@@ -569,7 +570,7 @@ const server = http.createServer(async (req, res) => {
 				}
 				shownCache.at = 0;
 				broadcast("pin", { expected: expectedPin, tiktok: tiktokPinCmd });
-				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokSkip: !!ttSkip });
+				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokSkip: !!ttSkip, tiktokUnpaired: !!ttUnpaired });
 			}
 			if (productCache.session !== sessionId || Date.now() - productCache.at > 60000 || url.searchParams.get("refresh")) {
 				productCache = { session: sessionId, at: Date.now(), items: await getLiveItems(sessionId) };

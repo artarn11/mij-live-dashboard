@@ -51,18 +51,6 @@
 		const good = lines.filter(l => l.length > 6 && !/^(rp|idr|\$)|^[\d.,%\s#x×-]+$|terjual|stok|stock|sold|komisi|commission/i.test(l));
 		return (good.sort((a, b) => b.length - a.length)[0] || "").slice(0, 200);
 	}
-	// Model numbers decide: "X8" vs "X12" or "150m" vs "300m" are different products.
-	const modelTokens = s => [...tokens(s)].filter(w => /\d/.test(w));
-	function matchScore(a, b) {
-		let sc = similarity(a, b);
-		const A = modelTokens(a), B = new Set(modelTokens(b));
-		const shared = A.filter(w => B.has(w)).length;
-		const conflict = A.some(w => /^x\d+$/.test(w)) && [...B].some(w => /^x\d+$/.test(w)) && !A.some(w => /^x\d+$/.test(w) && B.has(w));
-		if (conflict) sc -= 0.5;
-		sc += 0.08 * shared;
-		return sc;
-	}
-
 	function productRows() {
 		const found = pinButtons(), btns = found.map(x => x.b);
 		const rows = [];
@@ -90,17 +78,13 @@
 	async function pin(cmd) {
 		const rows = productRows();
 		if (!rows.length) return { ok: false, error: "daftar produk dengan tombol Pin tidak terlihat di halaman TikTok" };
-		let best;
-		if (cmd.target) {
-			// Paired in the dashboard (Shopee SKU ↔ TikTok product): pin exactly that product.
-			const t = norm(cmd.target);
-			best = rows.find(r => norm(r.title) === t) || rows.map(r => ({ ...r, score: similarity(cmd.target, r.title) })).sort((a, b) => b.score - a.score).find(r => r.score >= 0.7);
-			if (!best) return { ok: false, error: `produk pasangan “${cmd.target.slice(0, 60)}” tidak ada di daftar produk LIVE TikTok` };
-		} else {
-			const scored = rows.map(r => ({ ...r, score: matchScore(cmd.name, r.title) })).sort((a, b) => b.score - a.score);
-			best = scored[0];
-			if (best.score < 0.45) return { ok: false, error: `produk belum dipasangkan dan nama tidak mirip (paling mirip: “${best.title.slice(0, 80)}”). Pasangkan di dashboard: Pin produk → Perbesar → 🔗 Cocokkan TikTok` };
-		}
+		// Only the TikTok product the team paired with this Shopee SKU, matched by its exact name. Never a guess.
+		if (!cmd.target) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
+		const t = norm(cmd.target);
+		const hits = rows.filter(r => norm(r.title) === t);
+		if (!hits.length) return { ok: false, error: `produk pasangan “${cmd.target.slice(0, 60)}” tidak ada di daftar produk LIVE TikTok (nama di TikTok berubah? pasangkan ulang)` };
+		if (hits.length > 1) return { ok: false, error: `ada ${hits.length} produk TikTok dengan nama persis “${cmd.target.slice(0, 60)}”, tidak di-pin supaya tidak salah` };
+		const best = hits[0];
 		const label = best.title.slice(0, 80);
 		if (best.pinned) return { ok: true, matched: label, already: true };
 		realClick(best.btn);
