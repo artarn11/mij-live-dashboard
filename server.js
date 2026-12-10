@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { startTikTok } from "./lib/tiktok.js";
 import { startFacebook, facebookStatus, saveFacebookToken, fbLoginUrl, exchangeFbCode, pickFbPage, facebookLiveId, commentOnLive, facebookPageName, forgetFacebook } from "./lib/facebook.js";
-import { getLiveItems, getShownItem, pinItem, unpinItem, parseSession, resolveSessionTarget } from "./lib/shopee.js";
+import { getLiveItems, getShownItem, pinItem, unpinItem, parseSession, resolveSessionTarget, sessionCheck } from "./lib/shopee.js";
 import * as tts from "./lib/tiktokshop.js";
 import { startShopee, authUrl as shopeeAuthUrl, exchangeCode as shopeeExchange, isAuthorized as shopeeAuthorized } from "./lib/shopee.js";
 import { buildReport, productMentions } from "./lib/report.js";
@@ -326,6 +326,13 @@ async function offerShopeeSession(raw, source) {
 	if (!c) return { error: "kartu Shopee tidak ada" };
 	const cur = parseSession(c.target);
 	if (cur === sid && stops[c.id] && c.state !== "ended") return { ok: true, session: sid, switched: false };
+	// The PC helper reads Shopee's files and can pick up an old session or a number that isn't
+	// a session of this shop: only switch to a session that belongs to us and is still live.
+	if (cur !== sid) {
+		const chk = await sessionCheck(sid);
+		if (chk.error) { console.log(`  [shopee] sesi ${sid} dari ${source} ditolak: ${chk.error.slice(0, 120)}`); return { error: "sesi bukan milik akun Shopee ini / tidak terbaca", session: sid }; }
+		if (chk.ended) { console.log(`  [shopee] sesi ${sid} dari ${source} diabaikan: sudah selesai`); return { error: "sesi sudah selesai", session: sid }; }
+	}
 	if (source === "clipboard" && cur && cur !== sid && ["live", "connecting"].includes(c.state)) {
 		broadcast("shopee-offer", { id: c.id, session: sid, target: shopeeLink(sid) });
 		return { ok: true, session: sid, switched: false, asked: true };

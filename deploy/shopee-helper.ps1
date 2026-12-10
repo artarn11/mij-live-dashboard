@@ -22,7 +22,7 @@ param(
 )
 
 $ErrorActionPreference = "SilentlyContinue"
-$SessionRe = '(?i)(?:session(?:_id|id)?|sessionid)["'' ]?[=:/]\s*"?(\d{6,12})'
+$SessionRe = '(?i)(?:session(?:_id|id)?|sessionid)["'' ]?[=:/]\s*"?(\d{8,12})'
 $LinkRe = '(?i)https?://\S*(?:shopee\.co\.id|shp\.ee|shope\.ee)\S*'
 $Roots = @($env:APPDATA, $env:LOCALAPPDATA, $env:ProgramData, (Join-Path $env:USERPROFILE "Documents")) | Where-Object { $_ -and (Test-Path $_) }
 

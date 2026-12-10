@@ -466,7 +466,7 @@
 		const hint2 = el("div", "sa-hint", "Setelah izin, Shopee membuka moncermar.com. Copy alamat lengkap dari address bar browser lalu tempel di sini.");
 		const msg = el("div", "sa-hint");
 		box.append(el("div", "sa-title", "Hubungkan akun Shopee (sekali saja)"), step1, hint1, step2, hint2, msg);
-		const refresh = () => fetch("/api/shopee/status").then(r => r.json()).then(r => {
+		const refresh = () => shopeeStatusOnce().then(r => {
 			box.hidden = r.authorized;
 			if (r.link) open.href = r.link;
 			if (r.error) msg.textContent = r.error;
@@ -478,6 +478,7 @@
 			const r = await fetch("/api/shopee/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: inp.value }) }).then(x => x.json()).catch(() => ({ error: "Server dashboard tidak merespons" }));
 			if (r.error) { msg.textContent = r.error; return; }
 			msg.textContent = "";
+			shopeeStatusAt = 0;
 			toast("Akun Shopee berhasil dihubungkan. Sekarang isi Session ID / link live Shopee lalu klik Sambungkan.", 10000);
 			refresh();
 		});
@@ -486,6 +487,12 @@
 		return box;
 	}
 	let shopeeAuthRefresh = () => {};
+	// Many cards re-render at once: share one status request per few seconds.
+	let shopeeStatusP = null, shopeeStatusAt = 0;
+	function shopeeStatusOnce() {
+		if (!shopeeStatusP || Date.now() - shopeeStatusAt > 5000) { shopeeStatusAt = Date.now(); shopeeStatusP = fetch("/api/shopee/status").then(r => r.json()); }
+		return shopeeStatusP;
+	}
 
 	// Facebook: paste a Page (or User) access token once.
 	function facebookTokenBox() {
