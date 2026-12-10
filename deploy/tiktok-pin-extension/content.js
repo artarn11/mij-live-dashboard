@@ -75,29 +75,69 @@
 			el.dispatchEvent(type.startsWith("pointer") ? new PointerEvent(type, { ...opts, pointerType: "mouse", isPrimary: true }) : new MouseEvent(type, opts)));
 	}
 
+	const wait = ms => new Promise(r => setTimeout(r, ms));
+	// The product list only renders the rows on screen: find the element that scrolls it.
+	function scrollerOf(el) {
+		for (let p = el?.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+			const oy = getComputedStyle(p).overflowY;
+			if (/(auto|scroll|overlay)/.test(oy) && p.scrollHeight > p.clientHeight + 20) return p;
+		}
+		const se = document.scrollingElement;
+		return se && se.scrollHeight > se.clientHeight + 20 ? se : null;
+	}
+	const lineSet = row => new Set(String(row.row.innerText || "").split("\n").map(norm).filter(Boolean));
+	function matcher(cmd) {
+		const names = [...new Set([cmd.target, ...(cmd.targets || [])].filter(Boolean).map(norm))];
+		return r => {
+			if (cmd.targetId && (r.row.outerHTML || "").includes(cmd.targetId)) return true;
+			if (!names.length) return false;
+			const lines = lineSet(r);
+			if (names.some(n => lines.has(n)) || names.includes(norm(r.title))) return true;
+			const t = norm(r.text);
+			return names.some(n => n.length >= 25 && t.includes(n));   // full TikTok name inside the row
+		};
+	}
+	// Walk the whole list top to bottom. Returns every matching product (by name) and all titles seen.
+	async function scanList(match) {
+		const first = productRows()[0];
+		const sc = first && scrollerOf(first.row);
+		const hits = new Map(), titles = new Set();
+		const look = () => productRows().forEach(r => { titles.add(r.title); if (match(r)) { const k = norm(r.title); if (!hits.has(k)) hits.set(k, { title: r.title, top: sc ? sc.scrollTop : 0 }); } });
+		if (!sc) { look(); return { hits: [...hits.values()], titles: [...titles], sc }; }
+		// Background tabs delay the browser's own scroll event, so fire it ourselves: the list re-renders now.
+		const scrollTo = async y => { sc.scrollTop = y; sc.dispatchEvent(new Event("scroll", { bubbles: true })); (sc === document.scrollingElement ? window : sc).dispatchEvent(new Event("scroll")); await wait(350); };
+		await scrollTo(0); look();
+		for (let i = 0; i < 80; i++) {
+			const before = sc.scrollTop;
+			await scrollTo(before + Math.max(120, sc.clientHeight * 0.7));
+			look();
+			if (Math.abs(sc.scrollTop - before) < 2) break;   // reached the bottom
+		}
+		return { hits: [...hits.values()], titles: [...titles], sc };
+	}
+
 	async function pin(cmd) {
-		const rows = productRows();
-		if (!rows.length) return { ok: false, error: "daftar produk dengan tombol Pin tidak terlihat di halaman TikTok" };
-		// Only the TikTok product paired with this Shopee SKU (same seller SKU code). Never a guess:
-		// match by TikTok product ID when the row carries it, else by the exact product name.
+		if (!productRows().length) return { ok: false, error: "daftar produk dengan tombol Pin tidak terlihat di halaman TikTok" };
+		// Only the TikTok product paired with this Shopee SKU (same seller SKU code). Never a guess.
 		if (!cmd.target && !cmd.targetId && !cmd.targets?.length) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
-		let hits = [];
-		if (cmd.targetId) hits = rows.filter(r => (r.row.outerHTML || "").includes(cmd.targetId));
-		// One Shopee product can have a pair in each TikTok shop: pin the one on this LIVE page.
-		const names = new Set([cmd.target, ...(cmd.targets || [])].filter(Boolean).map(norm));
-		if (!hits.length && names.size) hits = rows.filter(r => names.has(norm(r.title)));
-		const what = `“${(cmd.target || cmd.targetId).slice(0, 60)}”`;
-		if (!hits.length) return { ok: false, error: `produk pasangan ${what} tidak ada di daftar produk LIVE TikTok (belum ditambahkan ke keranjang live, atau nama di TikTok berubah)` };
-		if (hits.length > 1) return { ok: false, error: `ada ${hits.length} produk TikTok yang cocok dengan ${what}, tidak di-pin supaya tidak salah` };
-		const best = hits[0];
+		const match = matcher(cmd);
+		const what = `“${String(cmd.target || cmd.targets?.[0] || cmd.targetId || "").slice(0, 60)}”`;
+		const scan = await scanList(match);
+		chrome.runtime.sendMessage({ type: "titles", titles: scan.titles }).catch(() => {});
+		if (!scan.hits.length) return { ok: false, error: `produk pasangan ${what} tidak ada di keranjang LIVE akun ini (dicek ${scan.titles.length} produk)` };
+		if (scan.hits.length > 1) return { ok: false, error: `${scan.hits.length} produk di keranjang LIVE cocok dengan SKU ini (${scan.hits.map(h => "“" + h.title.slice(0, 40) + "”").join(", ")}) — tidak di-pin supaya tidak salah` };
+		const want = norm(scan.hits[0].title);
+		if (scan.sc) { scan.sc.scrollTop = Math.max(0, scan.hits[0].top); scan.sc.dispatchEvent(new Event("scroll", { bubbles: true })); await wait(450); }
+		const best = productRows().find(r => norm(r.title) === want && match(r));
+		if (!best) return { ok: false, error: `produk ${what} ketemu tapi tombol Pin-nya tidak bisa diklik (daftar berubah?)` };
 		const label = best.title.slice(0, 80);
 		if (best.pinned) return { ok: true, matched: label, already: true };
 		realClick(best.btn);
-		await new Promise(r => setTimeout(r, 1500));
+		await wait(1500);
 		// Pinned now? Some pages swap the button to "Unpin", others show a confirm dialog.
 		const confirm = clickables().find(b => /^\s*(konfirmasi|confirm|ok|ya|pin)\s*$/i.test(ownText(b)) && b.closest('[role="dialog"], [class*="modal" i], [class*="dialog" i], [class*="popover" i]'));
-		if (confirm) { realClick(confirm); await new Promise(r => setTimeout(r, 1000)); }
-		return { ok: true, matched: label, score: Math.round(best.score * 100) / 100 };
+		if (confirm) { realClick(confirm); await wait(1000); }
+		return { ok: true, matched: label };
 	}
 
 	let busy = false, lastPageNote = 0;
@@ -147,7 +187,7 @@
 	setInterval(tick, 2000);
 
 	// For testing on any page: window.postMessage({ mijTestPin: "nama produk" }, "*")
-	window.addEventListener("message", async e => { if (e.data?.mijTestPin) console.log("[MIJ pin]", await pin({ name: e.data.mijTestPin })); });
+	window.addEventListener("message", async e => { if (e.data?.mijTestPin) console.log("[MIJ pin]", await pin({ name: e.data.mijTestPin, target: e.data.mijTestPin })); });
 	window.__mijPin = pin;
 	window.__mijRows = productRows;
 })();

@@ -2,14 +2,16 @@
 const DEFAULT_URL = "https://live.moncerindonesiajaya.com";
 
 async function settings() {
-	const s = await chrome.storage.local.get({ url: DEFAULT_URL, key: "" });
-	return { url: String(s.url || DEFAULT_URL).replace(/\/$/, ""), key: s.key };
+	const s = await chrome.storage.local.get({ url: DEFAULT_URL, key: "", account: "" });
+	return { url: String(s.url || DEFAULT_URL).replace(/\/$/, ""), key: s.key, account: s.account || "" };
 }
 async function note(status) { await chrome.storage.local.set({ status: { ...status, at: Date.now() } }); }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 	(async () => {
-		const { url, key } = await settings();
+		const { url, key, account } = await settings();
+		const acc = account ? `account=${encodeURIComponent(account)}` : "";
+		if (msg.type === "titles") { if (msg.titles?.length) sendTiktokProducts(msg.titles, true); return reply({}); }
 		if (msg.type === "check") return reply(await check(url, key));
 		if (msg.type === "relay") return reply(await relay(msg.cmd));
 		if (msg.type === "claim") {
@@ -32,7 +34,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 		if (!key) { await note({ ok: false, text: "Kunci belum diisi" }); return reply({ cmd: null }); }
 		if (msg.type === "poll") {
 			try {
-				const r = await fetch(`${url}/api/tiktok/pin-next`, { headers: { "X-Ingest-Key": key } }).then(x => x.json());
+				const r = await fetch(`${url}/api/tiktok/pin-next${acc ? "?" + acc : ""}`, { headers: { "X-Ingest-Key": key } }).then(x => x.json());
 				if (r.error) { await note({ ok: false, text: "Dashboard: " + r.error }); return reply({ cmd: null }); }
 				const { claimed } = await chrome.storage.session.get({ claimed: 0 });
 				await note({ ok: true, page: "pin", text: "Siap ✓ — halaman Pin TikTok terbuka, menunggu Pin dari dashboard", tab: sender.tab?.title || "" });
@@ -49,7 +51,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 		if (msg.type === "result") {
 			await note({ ok: msg.ok, text: msg.ok ? `Pin: ${msg.matched}` : `Gagal pin: ${msg.error}` });
 			try {
-				await fetch(`${url}/api/tiktok/pin-result`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify(msg) });
+				await fetch(`${url}/api/tiktok/pin-result`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ ...msg, account }) });
 			} catch {}
 			return reply({ ok: true });
 		}
@@ -91,13 +93,13 @@ async function relay(cmd) {
 
 // The TikTok LIVE product list, so the dashboard can pair each Shopee SKU with its TikTok product.
 let lastSent = "", lastSentAt = 0;
-async function sendTiktokProducts(titles) {
-	const sig = titles.join("\n");
+async function sendTiktokProducts(titles, full = false) {
+	const sig = (full ? "F" : "") + titles.join("\n");
 	if (sig === lastSent && Date.now() - lastSentAt < 5 * 60000) return;
-	const { url, key } = await settings();
+	const { url, key, account } = await settings();
 	if (!key) return;
 	try {
-		const r = await fetch(`${url}/api/tiktok/products`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ titles }) });
+		const r = await fetch(`${url}/api/tiktok/products`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ titles, account, full }) });
 		if (r.ok) { lastSent = sig; lastSentAt = Date.now(); }
 	} catch {}
 }

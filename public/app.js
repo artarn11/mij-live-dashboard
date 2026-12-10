@@ -1293,6 +1293,11 @@
 		return frag;
 	}
 
+	function tiktokCoverMsg(c, it) {
+		let t = c.ready.length ? ` TikTok ${c.ready.map(escapeHtml).join(", ")}: ekstensi sedang pin…` : "";
+		if (c.missing.length) t += ` <br>⚠️ ${c.missing.map(a => "<b>" + escapeHtml(a) + "</b>").join(", ")}: ekstensi TikTok belum aktif di akun ini — host pin <b>#${it.no}</b> manual.`;
+		return t;
+	}
 	async function pinItem(it, b) {
 		const label = b.textContent;
 		document.querySelectorAll(".pinbtn").forEach(x => x.disabled = true);
@@ -1303,8 +1308,8 @@
 		if (r.error) return toast(escapeHtml(r.error), 9000);
 		prod.expected = r.expected;
 		const fbMsg = !r.fb ? "" : r.fb.ok ? " Facebook: Page sudah komentar produk ini." : ` <br>Facebook gagal komentar: ${escapeHtml(r.fb.error)}`;
-		const ttMsg = r.tiktokUnpaired ? ` <br>⚠️ TikTok <b>tidak di-pin</b>: #${it.no} belum dipasangkan dengan produk TikTok. Pasangkan di Pin produk → Perbesar → 🔗 Cocokkan TikTok, atau host pin manual.` : r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
-		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error || r.tiktokUnpaired ? 15000 : 8000);
+		const ttMsg = r.tiktokUnpaired ? ` <br>⚠️ TikTok <b>tidak di-pin</b>: #${it.no} belum dipasangkan dengan produk TikTok. Pasangkan di Pin produk → Perbesar → 🔗 Cocokkan TikTok, atau host pin manual.` : r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokCover && r.tiktokCover.live.length ? tiktokCoverMsg(r.tiktokCover, it) : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
+		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error || r.tiktokUnpaired || r.tiktokCover?.missing?.length ? 15000 : 8000);
 		loadProducts();
 	}
 

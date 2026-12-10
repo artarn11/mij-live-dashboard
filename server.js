@@ -119,7 +119,19 @@ function fbPinText(it) {
 let expectedPin = null;
 // TikTok has no pin API: a Chrome extension on the live PC fetches this command and clicks Pin itself.
 let tiktokPinCmd = null;       // { id, no, name, at }
-let tiktokExtSeen = 0;         // last time the extension checked in
+let tiktokExtSeen = 0;         // last time any extension checked in
+const tiktokExtByAccount = {};  // "@handle" (or "" when not set in the extension) -> last check-in
+const normAcc = a => { const t = String(a || "").trim().toLowerCase().replace(/^@?/, "@"); return t === "@" ? "" : t.slice(0, 60); };
+// Live TikTok cards and whether the pin extension of that account is checking in.
+function tiktokPinCoverage() {
+	const live = Object.values(conns).filter(c => c.platform === "tiktok" && c.state === "live").map(c => normAcc(c.target || c.label));
+	const fresh = a => Date.now() - (tiktokExtByAccount[a] || 0) < 90000;
+	const unnamed = fresh("");
+	const ready = live.filter(fresh), missing = live.filter(a => !fresh(a));
+	// An extension without an account set covers one live account when only one is missing.
+	if (unnamed && missing.length === 1) ready.push(missing.pop());
+	return { live, ready, missing };
+}
 const tiktokExtActive = () => Date.now() - tiktokExtSeen < 90000; // last product pinned from the dashboard (TikTok host must pin the same one)
 const sessions = {}; // conn id -> session
 const endTimers = {}; // conn id -> pending "live ended" timer
@@ -464,7 +476,7 @@ const server = http.createServer(async (req, res) => {
 		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
 		let body;
 		try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
-		const n = saveTiktokProducts(body.titles);
+		const n = saveTiktokProducts(body.titles, normAcc(body.account), !!body.full);
 		broadcast("tiktok-products", { count: n });
 		return json(res, 200, { ok: true, count: n });
 	}
@@ -474,11 +486,15 @@ const server = http.createServer(async (req, res) => {
 		// ?check=1: the extension popup testing the key; doesn't count as "pin page open".
 		if (url.searchParams.get("check")) return json(res, 200, { ok: true, pinPageSeen: tiktokExtSeen ? Date.now() - tiktokExtSeen : null });
 		tiktokExtSeen = Date.now();
+		const extAcc = normAcc(url.searchParams.get("account"));
+		if (req.method === "GET") tiktokExtByAccount[extAcc] = Date.now();
 		if (req.method === "GET") return json(res, 200, { cmd: tiktokPinCmd && Date.now() - tiktokPinCmd.at < 60000 ? tiktokPinCmd : null });
 		let body;
 		try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
 		const name = String(body.name || "").slice(0, 200), matched = String(body.matched || "").slice(0, 200);
-		broadcast("notice", { text: body.ok ? `TikTok: produk “${matched || name}” sudah di-pin otomatis.` : `TikTok: gagal pin “${name}” — ${String(body.error || "tidak diketahui").slice(0, 200)}. Pin manual di TikTok.` });
+		const who = normAcc(body.account) || "TikTok";
+		broadcast("notice", { text: body.ok ? `✅ ${who}: “${matched || name}” ${body.already ? "sudah ter-pin" : "di-pin otomatis"}.` : `⚠️ ${who}: gagal pin “${name}” — ${String(body.error || "tidak diketahui").slice(0, 220)}. Pin manual di TikTok.` });
+		console.log(`  [tiktok-pin] ${who}: ${body.ok ? "OK " + matched : "GAGAL " + String(body.error || "").slice(0, 160)}`);
 		return json(res, 200, { ok: true });
 	}
 
@@ -596,7 +612,7 @@ const server = http.createServer(async (req, res) => {
 				}
 				shownCache.at = 0;
 				broadcast("pin", { expected: expectedPin, tiktok: tiktokPinCmd });
-				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokSkip: !!ttSkip, tiktokUnpaired: !!ttUnpaired });
+				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokCover: tiktokPinCoverage(), tiktokSkip: !!ttSkip, tiktokUnpaired: !!ttUnpaired });
 			}
 			if (productCache.session !== sessionId || Date.now() - productCache.at > 60000 || url.searchParams.get("refresh")) {
 				productCache = { session: sessionId, at: Date.now(), items: await getLiveItems(sessionId) };

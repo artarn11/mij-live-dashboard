@@ -3,8 +3,9 @@ const ago = t => { const s = Math.round((Date.now() - t) / 1000); return s < 60 
 let conn = null; // result of the last key check
 
 async function load(first) {
-	const s = await chrome.storage.local.get({ url: "https://live.moncerindonesiajaya.com", key: "", status: null });
-	if (first) { $("url").value = s.url; $("key").value = s.key; }
+	const s = await chrome.storage.local.get({ url: "https://live.moncerindonesiajaya.com", key: "", account: "", status: null });
+	if (first) { $("url").value = s.url; $("key").value = s.key; $("account").value = s.account; }
+	const st = s.status;
 	// 1. dashboard + key
 	if (conn) { $("s1").className = conn.ok ? "ok" : "err"; $("s1").textContent = (conn.ok ? "✓ " : "✗ ") + conn.text; }
 	// 2. TikTok page with Pin buttons (what the extension sees on each open TikTok tab)
@@ -35,7 +36,8 @@ async function check() {
 	load();
 }
 $("save").onclick = async () => {
-	await chrome.storage.local.set({ url: $("url").value.trim().replace(/\/$/, ""), key: $("key").value.trim() });
+	const acc = $("account").value.trim().replace(/^@?/, "@").replace(/^@$/, "");
+	await chrome.storage.local.set({ url: $("url").value.trim().replace(/\/$/, ""), key: $("key").value.trim(), account: acc.toLowerCase() });
 	$("save").textContent = "Tersimpan ✓";
 	setTimeout(() => ($("save").textContent = "Simpan"), 1500);
 	check();
