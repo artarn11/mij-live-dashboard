@@ -78,12 +78,15 @@
 	async function pin(cmd) {
 		const rows = productRows();
 		if (!rows.length) return { ok: false, error: "daftar produk dengan tombol Pin tidak terlihat di halaman TikTok" };
-		// Only the TikTok product the team paired with this Shopee SKU, matched by its exact name. Never a guess.
-		if (!cmd.target) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
-		const t = norm(cmd.target);
-		const hits = rows.filter(r => norm(r.title) === t);
-		if (!hits.length) return { ok: false, error: `produk pasangan “${cmd.target.slice(0, 60)}” tidak ada di daftar produk LIVE TikTok (nama di TikTok berubah? pasangkan ulang)` };
-		if (hits.length > 1) return { ok: false, error: `ada ${hits.length} produk TikTok dengan nama persis “${cmd.target.slice(0, 60)}”, tidak di-pin supaya tidak salah` };
+		// Only the TikTok product paired with this Shopee SKU (same seller SKU code). Never a guess:
+		// match by TikTok product ID when the row carries it, else by the exact product name.
+		if (!cmd.target && !cmd.targetId) return { ok: false, error: "produk belum dipasangkan dengan produk TikTok di dashboard" };
+		let hits = [];
+		if (cmd.targetId) hits = rows.filter(r => (r.row.outerHTML || "").includes(cmd.targetId));
+		if (!hits.length && cmd.target) { const t = norm(cmd.target); hits = rows.filter(r => norm(r.title) === t); }
+		const what = `“${(cmd.target || cmd.targetId).slice(0, 60)}”`;
+		if (!hits.length) return { ok: false, error: `produk pasangan ${what} tidak ada di daftar produk LIVE TikTok (belum ditambahkan ke keranjang live, atau nama di TikTok berubah)` };
+		if (hits.length > 1) return { ok: false, error: `ada ${hits.length} produk TikTok yang cocok dengan ${what}, tidak di-pin supaya tidak salah` };
 		const best = hits[0];
 		const label = best.title.slice(0, 80);
 		if (best.pinned) return { ok: true, matched: label, already: true };

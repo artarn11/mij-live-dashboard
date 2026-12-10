@@ -1399,7 +1399,7 @@
 		const r = await fetch("/api/product-map", post ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) } : {}).then(x => x.json()).catch(() => null);
 		if (!r || r.error) return toast(escapeHtml(r?.error || "Server dashboard tidak merespons"), 8000);
 		map.data = r;
-		const todo = r.tiktok.length ? r.pairs.filter(p => p.source !== "manual").length : 0;
+		const todo = r.tiktok.length || r.pairs.some(p => p.source === "manual") ? r.pairs.filter(p => p.source !== "manual").length : 0;
 		$("mapTodo").textContent = todo ? String(todo) : "";
 		if (!$("mapModal").hidden) renderMap();
 	}
@@ -1409,7 +1409,7 @@
 		const age = d.tiktokAt ? Math.round((Date.now() - d.tiktokAt) / 60000) : null;
 		$("mapInfo").textContent = d.tiktok.length ? `Daftar TikTok: ${d.tiktok.length} produk (diambil ekstensi ${age < 1 ? "barusan" : age + " menit lalu"}).` : "";
 		const dl = $("ttList"); dl.textContent = "";
-		if (!d.tiktok.length) {
+		if (!d.tiktok.length && !d.pairs.some(p => p.source === "manual")) {
 			list.appendChild(el("div", "pm-empty", "Daftar produk TikTok belum ada. Buka halaman Pengelola LIVE TikTok (yang ada tombol Pin) di Chrome PC live yang sudah terpasang ekstensi versi terbaru — daftar produknya terkirim ke sini otomatis."));
 			return;
 		}
@@ -1429,6 +1429,7 @@
 			opt("__none", p.source === "none" ? "— pilih produk TikTok —" : "— belum dipasangkan —");
 			opt("__skip", "✕ Tidak ada di TikTok (jangan pin)");
 			d.tiktok.forEach(t => opt(t, t));
+			if (p.source === "manual" && p.tiktok && !d.tiktok.includes(p.tiktok)) opt(p.tiktok, p.tiktok + (p.sku ? `  [SKU ${p.sku}]` : ""));
 			// Only confirmed pairs are selected; a suggestion stays a suggestion until clicked.
 			sel.value = p.source === "manual" ? (p.tiktok || "__skip") : "__none";
 			sel.onchange = () => loadMap({ item_id: it.id, tiktok: sel.value === "__none" ? null : sel.value === "__skip" ? "" : sel.value });
@@ -1441,7 +1442,10 @@
 			}
 			row.appendChild(cell);
 			const acc = el("div", "acc");
-			if (p.source === "manual") acc.appendChild(el("span", "mtag " + (p.tiktok ? "manual" : "skip"), p.tiktok ? "✓ Pasti" : "Tidak di TikTok"));
+			if (p.source === "manual" && p.via === "sku") {
+				const tg = el("span", "mtag sku", "✓ SKU"); tg.title = "Dipasangkan lewat kode SKU: " + p.sku; acc.appendChild(tg);
+				if (d.tiktok.length && p.tiktok && !d.tiktok.includes(p.tiktok)) { const w = el("span", "mtag auto", "Belum di live TikTok"); w.title = "Produk TikTok ini belum ada di daftar produk LIVE TikTok yang terbaca ekstensi"; acc.appendChild(w); }
+			} else if (p.source === "manual") acc.appendChild(el("span", "mtag " + (p.tiktok ? "manual" : "skip"), p.tiktok ? "✓ Pasti" : "Tidak di TikTok"));
 			else {
 				acc.appendChild(el("span", "mtag auto", "Belum dipasangkan"));
 				if (p.source === "auto") {
@@ -1455,6 +1459,22 @@
 		});
 		if (!list.children.length) list.appendChild(el("div", "pm-empty", "Tidak ada yang cocok dengan filter."));
 	}
+	$("impRun").onclick = async () => {
+		const shopee = $("impShopee").value, tiktok = $("impTiktok").value;
+		if (!shopee.trim() || !tiktok.trim()) return ($("impMsg").textContent = "Isi dua kotaknya dulu.");
+		$("impMsg").textContent = "Mencocokkan…"; $("impReport").textContent = "";
+		const r = await fetch("/api/product-map/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shopee, tiktok }) }).then(x => x.json()).catch(() => ({ error: "Server dashboard tidak merespons" }));
+		if (r.error) return ($("impMsg").textContent = "❌ " + r.error);
+		$("impMsg").textContent = `✓ ${r.paired} produk Shopee dipasangkan lewat SKU (dari ${r.shopeeCount} produk Shopee, ${r.tiktokCount} produk TikTok).`;
+		const rep = $("impReport");
+		const section = (title, arr) => { if (!arr.length) return; rep.appendChild(el("div", null, `${title} (${arr.length}):`)); const ul = el("ul"); arr.slice(0, 200).forEach(x => ul.appendChild(el("li", null, x))); rep.appendChild(ul); };
+		section("⚠️ Bentrok — satu SKU Shopee cocok ke lebih dari satu produk TikTok, tidak dipasangkan", r.conflict);
+		section("Tidak ketemu di TikTok (kode SKU-nya tidak ada di export TikTok)", r.noMatch);
+		section("Produk Shopee tanpa kode SKU", r.noSku);
+		if (r.tiktokNoName) rep.appendChild(el("div", null, `⚠️ ${r.tiktokNoName} produk TikTok tanpa nama di export — pastikan kolom nama produk ikut ter-copy.`));
+		$("impShopee").value = ""; $("impTiktok").value = "";
+		loadMap();
+	};
 	$("mapOpenBtn").onclick = () => { $("mapModal").hidden = false; renderMap(); loadMap(); };
 	$("mapClose").onclick = () => { $("mapModal").hidden = true; };
 	$("mapModal").addEventListener("click", e => { if (e.target.id === "mapModal") $("mapModal").hidden = true; });

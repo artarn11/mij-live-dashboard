@@ -364,6 +364,15 @@ body.view-all .pbody{display:none}
 .mrow .acc .btn{justify-content:center;padding:3px 8px;font-size:12px}
 @media (max-width:760px){.mrow{grid-template-columns:36px 1fr;}.mrow img{display:none}.mrow select,.mrow .acc{grid-column:1/-1}}
 
+.map-import{border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;background:var(--panel-2);flex:none;max-height:55vh;overflow:auto}
+.map-import summary{cursor:pointer;font-size:13.5px}
+.map-import ol{font-size:12.5px;line-height:1.5;padding-left:18px;margin:8px 0}
+.imp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.imp-grid textarea{min-height:90px;background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:8px;font:12px ui-monospace,monospace;resize:vertical}
+.imp-report{font-size:12.5px;line-height:1.5;margin-top:6px}
+.imp-report ul{margin:2px 0 6px;padding-left:18px;max-height:140px;overflow:auto}
+.mtag.sku{background:var(--ok-bg);color:var(--ok)}
+
 /* export menu */
 .xwrap{position:relative}
 .xmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:290px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:6px;box-shadow:0 12px 36px rgba(0,0,0,.5)}
@@ -583,6 +592,20 @@ html[data-theme="light"] .pc-code code{background:#f1f0ec;color:var(--text)}
 	<div class="modal-box map-modal" role="dialog" aria-labelledby="mapTitle">
 		<div class="modal-head"><h2 id="mapTitle">🔗 Cocokkan produk Shopee ↔ TikTok</h2><button class="premove" id="mapClose" title="Tutup (Esc)">×</button></div>
 		<p class="muted" style="padding:2px 0 8px;line-height:1.5">Nama produk di Shopee dan TikTok sering beda. Pilih produk TikTok yang sama untuk tiap SKU Shopee — cukup sekali, tersimpan. TikTok <b>hanya</b> di-pin untuk SKU yang sudah dipasangkan di sini (tanda ✓ Pasti); yang belum, tidak di-pin sama sekali. <span id="mapInfo"></span></p>
+		<details class="map-import" id="mapImport">
+			<summary>📥 <b>Pasangkan otomatis lewat kode SKU</b> — dari file export produk Shopee &amp; TikTok (akurat, tanpa tebakan)</summary>
+			<ol class="muted">
+				<li><b>Shopee Seller Centre</b> → Produk Saya → Update Massal (Mass Update) → Unduh info produk. Buka file-nya, pilih semua (Ctrl+A), Copy, tempel di kotak kiri.</li>
+				<li><b>TikTok Seller Center</b> → Produk → Kelola produk → Ekspor. Buka file-nya, Ctrl+A, Copy, tempel di kotak kanan.</li>
+				<li>Klik Cocokkan. Produk Shopee dan TikTok yang punya kode SKU sama langsung dipasangkan. Kode yang tidak ketemu / bentrok dilaporkan, tidak ditebak.</li>
+			</ol>
+			<div class="imp-grid">
+				<textarea id="impShopee" placeholder="Tempel isi file export Shopee di sini (termasuk baris judul kolom)"></textarea>
+				<textarea id="impTiktok" placeholder="Tempel isi file export TikTok di sini (termasuk baris judul kolom)"></textarea>
+			</div>
+			<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><button class="btn sm primary" id="impRun" type="button">🔗 Cocokkan lewat SKU</button><span class="muted" id="impMsg" style="padding:0"></span></div>
+			<div id="impReport" class="imp-report"></div>
+		</details>
 		<div class="map-tools"><input class="search" id="mapSearch" type="search" placeholder="🔎 Cari produk…" autocomplete="off"><label class="muted" style="padding:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapOnlyTodo"> Hanya yang belum dipasangkan</label></div>
 		<div class="map-list" id="mapList"></div>
 	</div>

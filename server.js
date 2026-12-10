@@ -8,7 +8,7 @@ import * as tts from "./lib/tiktokshop.js";
 import { startShopee, authUrl as shopeeAuthUrl, exchangeCode as shopeeExchange, isAuthorized as shopeeAuthorized } from "./lib/shopee.js";
 import { buildReport, productMentions } from "./lib/report.js";
 import { notify, escTg, telegramReady, createHealthWatch } from "./lib/notify.js";
-import { pairAll, setPair, saveTiktokProducts, tiktokProducts, tiktokTargetFor } from "./lib/productmap.js";
+import { pairAll, setPair, saveTiktokProducts, tiktokProducts, tiktokTargetFor, importBySku } from "./lib/productmap.js";
 import * as auth from "./lib/auth.js";
 import { startWatch as watchShopee } from "./lib/shopee-watch.js";
 import { Readable } from "node:stream";
@@ -365,10 +365,10 @@ function removeConn(id) {
 // ---------- http ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".zip": "application/zip" };
 
-function readBody(req) {
+function readBody(req, limit = 1e5) {
 	return new Promise((resolve, reject) => {
 		let data = "";
-		req.on("data", c => { data += c; if (data.length > 1e5) req.destroy(); });
+		req.on("data", c => { data += c; if (data.length > limit) { reject(new Error("too large")); req.destroy(); } });
 		req.on("end", () => { try { resolve(JSON.parse(data || "{}")); } catch (e) { reject(e); } });
 	});
 }
@@ -519,6 +519,12 @@ const server = http.createServer(async (req, res) => {
 		return;
 	}
 
+	if (req.method === "POST" && url.pathname === "/api/product-map/import") {
+		let body;
+		try { body = await readBody(req, 20e6); } catch { return json(res, 400, { error: "data terlalu besar / tidak valid" }); }
+		try { return json(res, 200, { ok: true, ...importBySku(body.shopee, body.tiktok) }); }
+		catch (e) { return json(res, 400, { error: e.message }); }
+	}
 	// Shopee SKU ↔ TikTok product pairs (for the TikTok pin extension).
 	if (url.pathname === "/api/product-map") {
 		if (req.method === "POST") {
@@ -560,7 +566,7 @@ const server = http.createServer(async (req, res) => {
 					const tt = tiktokTargetFor(it, knownProducts());
 					var ttSkip = !!tt.skip;
 					var ttUnpaired = !!tt.unpaired;
-					tiktokPinCmd = tt.target ? { id: Date.now(), no: it.no, name: it.name, target: tt.target, at: Date.now() } : null;
+					tiktokPinCmd = tt.target || tt.targetId ? { id: Date.now(), no: it.no, name: it.name, target: tt.target || "", targetId: tt.targetId || "", at: Date.now() } : null;
 					if (tt.target) expectedPin.tiktok = tt.target;
 					// Facebook: the Page comments the product on its live (no product pin exists there).
 					var fb = null;
