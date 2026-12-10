@@ -140,7 +140,7 @@
 		return { ok: true, matched: label };
 	}
 
-	let busy = false, lastPageNote = 0;
+	let busy = false, lastPageNote = 0, fullScanned = false;
 
 	// Instant path: the dashboard tab relayed the command through the extension.
 	chrome.runtime.onMessage.addListener((msg, sender, reply) => {
@@ -174,6 +174,14 @@
 			} }).catch(() => {});
 		}
 		if (!rows.length) return; // only tabs that show a product list take part
+		// Once per page: read the whole LIVE cart so the dashboard can show which products will pin.
+		if (!fullScanned && Date.now() - started > 3000) {
+			fullScanned = true;
+			busy = true;
+			try { const scan = await scanList(() => false); if (scan.sc) { scan.sc.scrollTop = 0; scan.sc.dispatchEvent(new Event("scroll", { bubbles: true })); } chrome.runtime.sendMessage({ type: "titles", titles: scan.titles }).catch(() => {}); }
+			catch {} finally { busy = false; }
+			return;
+		}
 		busy = true;
 		try {
 			// The first seconds after opening the page only record the current command: a refresh never re-pins.

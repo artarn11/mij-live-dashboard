@@ -571,7 +571,7 @@ const server = http.createServer(async (req, res) => {
 		}
 		const shopee = knownProducts().filter(x => x.id != null);
 		const tt = tiktokProducts();
-		return json(res, 200, { shopee, tiktok: tt.titles, tiktokAt: tt.at, pairs: pairAll(shopee, tt.titles) });
+		return json(res, 200, { shopee, tiktok: tt.titles, tiktokAt: tt.at, tiktokAccounts: Object.fromEntries(Object.entries(tt.accounts || {}).map(([k, v]) => [k || "(akun belum diisi)", { titles: v.titles, at: v.at }])), pairs: pairAll(shopee, tt.titles) });
 	}
 
 	if (req.method === "GET" && url.pathname === "/api/reports") {
