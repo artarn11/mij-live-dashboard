@@ -1401,6 +1401,7 @@
 		map.data = r;
 		const todo = r.tiktok.length || r.pairs.some(p => p.source === "manual") ? r.pairs.filter(p => p.source !== "manual").length : 0;
 		$("mapTodo").textContent = todo ? String(todo) : "";
+		$("mapOpenBtn2").textContent = todo ? `🔗 Shopee↔TikTok (${todo} belum)` : "🔗 Shopee↔TikTok";
 		if (!$("mapModal").hidden) renderMap();
 	}
 	function renderMap() {
@@ -1475,7 +1476,9 @@
 		$("impShopee").value = ""; $("impTiktok").value = "";
 		loadMap();
 	};
-	$("mapOpenBtn").onclick = () => { $("mapModal").hidden = false; renderMap(); loadMap(); };
+	const openMap = () => { $("mapModal").hidden = false; if (map.data) renderMap(); loadMap(); };
+	$("mapOpenBtn").onclick = openMap;
+	$("mapOpenBtn2").onclick = openMap;
 	$("mapClose").onclick = () => { $("mapModal").hidden = true; };
 	$("mapModal").addEventListener("click", e => { if (e.target.id === "mapModal") $("mapModal").hidden = true; });
 	$("mapSearch").addEventListener("input", e => { map.filter = e.target.value.trim(); renderMap(); });
