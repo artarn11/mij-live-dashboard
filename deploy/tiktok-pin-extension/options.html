@@ -4,14 +4,16 @@ body{font:14px/1.5 system-ui,sans-serif;margin:0;padding:16px;width:340px;backgr
 h1{font-size:15px;margin:0 0 10px}label{display:block;font-size:12px;color:#9a978f;margin:10px 0 4px}
 input{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:8px;border:1px solid #2a2e34;background:#16181b;color:#eceae6;font:inherit}
 button{margin-top:12px;width:100%;padding:9px;border:0;border-radius:8px;background:#f5c542;color:#1a1a1a;font-weight:650;cursor:pointer}
-#st{margin-top:12px;font-size:12.5px;padding:8px 10px;border-radius:8px;background:#16181b}.ok{color:#2ed38f}.err{color:#fbbf24}
+.step{margin-top:12px;font-size:12.5px;padding:8px 10px;border-radius:8px;background:#16181b}.step b{display:block;font-size:12px;color:#9a978f;margin-bottom:3px}.ok{color:#2ed38f}.err{color:#f87171}.wait{color:#fbbf24}#last{margin-top:8px;font-size:12px;color:#9a978f}
 p{font-size:12px;color:#9a978f}
 </style></head><body>
 <h1>📌 MIJ TikTok Pin</h1>
 <label>Alamat dashboard</label><input id="url" placeholder="https://live.moncerindonesiajaya.com">
 <label>Kunci (INGEST_KEY)</label><input id="key" type="password" placeholder="kunci dari .env server">
 <button id="save">Simpan</button>
-<div id="st">Status: belum ada</div>
-<p>Biarkan halaman LIVE TikTok (daftar produk dengan tombol Pin) tetap terbuka di Chrome selama live.</p>
+<div class="step"><b>1. Dashboard &amp; kunci</b><div id="s1" class="wait">Mengecek…</div></div>
+<div class="step"><b>2. Halaman LIVE TikTok</b><div id="s2" class="wait">Mengecek…</div></div>
+<div id="last"></div>
+<p>Tombol Pin produk di TikTok baru muncul saat LIVE sedang berjalan. Jadi sebelum live, langkah 2 memang masih ⏳ — itu normal.</p>
 <script src="options.js"></script>
 </body></html>

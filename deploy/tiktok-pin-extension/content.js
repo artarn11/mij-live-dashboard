@@ -61,11 +61,14 @@
 		return { ok: true, matched: label, score: Math.round(best.score * 100) / 100 };
 	}
 
-	let busy = false;
+	let busy = false, lastPageNote = 0;
 	const started = Date.now();
 	async function tick() {
 		if (busy) return;
-		if (!productRows().length) return; // only tabs that show a product list take part
+		if (!productRows().length) { // only tabs that show a product list take part
+			if (Date.now() - lastPageNote > 10000) { lastPageNote = Date.now(); chrome.runtime.sendMessage({ type: "page" }).catch(() => {}); }
+			return;
+		}
 		busy = true;
 		try {
 			// The first seconds after opening the page only record the current command: a refresh never re-pins.

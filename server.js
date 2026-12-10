@@ -454,6 +454,8 @@ const server = http.createServer(async (req, res) => {
 	if (url.pathname === "/api/tiktok/pin-next" || url.pathname === "/api/tiktok/pin-result") {
 		const key = (process.env.INGEST_KEY || "").trim();
 		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
+		// ?check=1: the extension popup testing the key; doesn't count as "pin page open".
+		if (url.searchParams.get("check")) return json(res, 200, { ok: true, pinPageSeen: tiktokExtSeen ? Date.now() - tiktokExtSeen : null });
 		tiktokExtSeen = Date.now();
 		if (req.method === "GET") return json(res, 200, { cmd: tiktokPinCmd && Date.now() - tiktokPinCmd.at < 60000 ? tiktokPinCmd : null });
 		let body;
