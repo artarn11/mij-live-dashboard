@@ -98,19 +98,21 @@
 		};
 	}
 	// Walk the whole list top to bottom. Returns every matching product (by name) and all titles seen.
-	async function scanList(match) {
+	async function scanList(match, stopOnHit = false) {
 		const first = productRows()[0];
 		const sc = first && scrollerOf(first.row);
 		const hits = new Map(), titles = new Set();
 		const look = () => productRows().forEach(r => { titles.add(r.title); if (match(r)) { const k = norm(r.title); if (!hits.has(k)) hits.set(k, { title: r.title, top: sc ? sc.scrollTop : 0 }); } });
 		if (!sc) { look(); return { hits: [...hits.values()], titles: [...titles], sc }; }
 		// Background tabs delay the browser's own scroll event, so fire it ourselves: the list re-renders now.
-		const scrollTo = async y => { sc.scrollTop = y; sc.dispatchEvent(new Event("scroll", { bubbles: true })); (sc === document.scrollingElement ? window : sc).dispatchEvent(new Event("scroll")); await wait(350); };
+		const scrollTo = async y => { sc.scrollTop = y; sc.dispatchEvent(new Event("scroll", { bubbles: true })); (sc === document.scrollingElement ? window : sc).dispatchEvent(new Event("scroll")); await wait(220); };
 		await scrollTo(0); look();
+		if (stopOnHit && hits.size) return { hits: [...hits.values()], titles: [...titles], sc };
 		for (let i = 0; i < 80; i++) {
 			const before = sc.scrollTop;
 			await scrollTo(before + Math.max(120, sc.clientHeight * 0.7));
 			look();
+			if (stopOnHit && hits.size) break;               // found it: no need to read the rest
 			if (Math.abs(sc.scrollTop - before) < 2) break;   // reached the bottom
 		}
 		return { hits: [...hits.values()], titles: [...titles], sc };
@@ -132,23 +134,23 @@
 			if (r.pinned) return { ok: true, matched: label, already: true };
 			return await clickPin(r.btn, label);
 		}
-		const scan = await scanList(match);
+		const scan = await scanList(match, single);
 		chrome.runtime.sendMessage({ type: "titles", titles: scan.titles }).catch(() => {});
 		try { return await pinFromScan(scan, match, what); } finally { await wait(300); restore(); }
 	}
 	async function clickPin(btn, label) {
 		realClick(btn);
-		await wait(1500);
+		await wait(700);
 		// Pinned now? Some pages swap the button to "Unpin", others show a confirm dialog.
 		const confirm = clickables().find(b => /^\s*(konfirmasi|confirm|ok|ya|pin)\s*$/i.test(ownText(b)) && b.closest('[role="dialog"], [class*="modal" i], [class*="dialog" i], [class*="popover" i]'));
-		if (confirm) { realClick(confirm); await wait(1000); }
+		if (confirm) { realClick(confirm); await wait(500); }
 		return { ok: true, matched: label };
 	}
 	async function pinFromScan(scan, match, what) {
 		if (!scan.hits.length) return { ok: false, error: `produk pasangan ${what} tidak ada di keranjang LIVE akun ini (dicek ${scan.titles.length} produk)` };
 		if (scan.hits.length > 1) return { ok: false, error: `${scan.hits.length} produk di keranjang LIVE cocok dengan SKU ini (${scan.hits.map(h => "“" + h.title.slice(0, 40) + "”").join(", ")}) — tidak di-pin supaya tidak salah` };
 		const want = norm(scan.hits[0].title);
-		if (scan.sc) { scan.sc.scrollTop = Math.max(0, scan.hits[0].top); scan.sc.dispatchEvent(new Event("scroll", { bubbles: true })); await wait(450); }
+		if (scan.sc && Math.abs(scan.sc.scrollTop - scan.hits[0].top) > 2) { scan.sc.scrollTop = Math.max(0, scan.hits[0].top); scan.sc.dispatchEvent(new Event("scroll", { bubbles: true })); await wait(250); }
 		const best = productRows().find(r => norm(r.title) === want && match(r));
 		if (!best) return { ok: false, error: `produk ${what} ketemu tapi tombol Pin-nya tidak bisa diklik (daftar berubah?)` };
 		const label = best.title.slice(0, 80);
@@ -200,7 +202,7 @@
 			}
 		} catch {} finally { busy = false; }
 	}
-	setInterval(tick, 2000);
+	setInterval(tick, 1000);
 
 	// For testing on any page: window.postMessage({ mijTestPin: "nama produk" }, "*")
 	window.addEventListener("message", async e => { if (e.data?.mijTestPin) console.log("[MIJ pin]", await pin({ name: e.data.mijTestPin, target: e.data.mijTestPin })); });
