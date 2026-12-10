@@ -1212,7 +1212,7 @@
 	function tiktokPinState() {
 		return tiktokIds().filter(id => state.conns[id]?.state === "live").map(id => {
 			const c = state.conns[id];
-			const ok = !!(prod.expected && c.pinned && c.pinned.at >= prod.expected.at - 120000 && sameProduct(prod.expected.name, c.pinned.title));
+			const ok = !!(prod.expected && c.pinned && c.pinned.at >= prod.expected.at - 120000 && (sameProduct(prod.expected.name, c.pinned.title) || (prod.expected.tiktok && sameProduct(prod.expected.tiktok, c.pinned.title))));
 			return { id, label: c.label, ok, pinned: c.pinned };
 		});
 	}
@@ -1296,7 +1296,7 @@
 		if (r.error) return toast(escapeHtml(r.error), 9000);
 		prod.expected = r.expected;
 		const fbMsg = !r.fb ? "" : r.fb.ok ? " Facebook: Page sudah komentar produk ini." : ` <br>Facebook gagal komentar: ${escapeHtml(r.fb.error)}`;
-		const ttMsg = r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
+		const ttMsg = r.tiktokSkip ? " TikTok: produk ini ditandai tidak ada di TikTok." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : ` Host: pin <b>#${it.no}</b> juga di TikTok (ekstensi TikTok belum aktif).`;
 		toast(`📌 #${it.no} di-pin di Shopee.${ttMsg}${fbMsg}`, r.fb?.error ? 15000 : 8000);
 		loadProducts();
 	}
@@ -1393,6 +1393,74 @@
 			(pinBigOpen ? $("pinSearchBig") : $("prodSearch")).focus();
 		}
 	});
+	// ---------- Shopee SKU ↔ TikTok product pairing ----------
+	const map = { data: null, filter: "", onlyTodo: false };
+	async function loadMap(post) {
+		const r = await fetch("/api/product-map", post ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(post) } : {}).then(x => x.json()).catch(() => null);
+		if (!r || r.error) return toast(escapeHtml(r?.error || "Server dashboard tidak merespons"), 8000);
+		map.data = r;
+		const todo = r.tiktok.length ? r.pairs.filter(p => p.source !== "manual").length : 0;
+		$("mapTodo").textContent = todo ? String(todo) : "";
+		if (!$("mapModal").hidden) renderMap();
+	}
+	function renderMap() {
+		const d = map.data, list = $("mapList");
+		list.textContent = "";
+		const age = d.tiktokAt ? Math.round((Date.now() - d.tiktokAt) / 60000) : null;
+		$("mapInfo").textContent = d.tiktok.length ? `Daftar TikTok: ${d.tiktok.length} produk (diambil ekstensi ${age < 1 ? "barusan" : age + " menit lalu"}).` : "";
+		const dl = $("ttList"); dl.textContent = "";
+		if (!d.tiktok.length) {
+			list.appendChild(el("div", "pm-empty", "Daftar produk TikTok belum ada. Buka halaman Pengelola LIVE TikTok (yang ada tombol Pin) di Chrome PC live yang sudah terpasang ekstensi versi terbaru — daftar produknya terkirim ke sini otomatis."));
+			return;
+		}
+		if (!d.shopee.length) { list.appendChild(el("div", "pm-empty", "Daftar produk Shopee belum ada. Sambungkan live Shopee dulu.")); return; }
+		const byId = new Map(d.pairs.map(p => [String(p.id), p]));
+		const f = fold(map.filter);
+		d.shopee.forEach(it => {
+			const p = byId.get(String(it.id)) || { source: "none", tiktok: "" };
+			if (map.onlyTodo && p.source === "manual") return;
+			if (f && !fold(it.name + " " + it.no + " " + p.tiktok).includes(f)) return;
+			const row = el("div", "mrow");
+			row.appendChild(el("div", "no", "#" + (it.no ?? "")));
+			row.appendChild(productImg(it));
+			const sn = el("div", "sn", it.name); sn.title = it.name; row.appendChild(sn);
+			const sel = el("select");
+			const opt = (v, t) => { const o = el("option", null, t); o.value = v; sel.appendChild(o); return o; };
+			opt("__none", p.source === "none" ? "— pilih produk TikTok —" : "— belum dipasangkan —");
+			opt("__skip", "✕ Tidak ada di TikTok (jangan pin)");
+			d.tiktok.forEach(t => opt(t, t));
+			sel.value = p.source === "manual" && !p.tiktok ? "__skip" : p.tiktok || "__none";
+			sel.onchange = () => loadMap({ item_id: it.id, tiktok: sel.value === "__none" ? null : sel.value === "__skip" ? "" : sel.value });
+			row.appendChild(sel);
+			const acc = el("div", "acc");
+			if (p.source === "manual") acc.appendChild(el("span", "mtag " + (p.tiktok ? "manual" : "skip"), p.tiktok ? "✓ Pasti" : "Tidak di TikTok"));
+			else if (p.source === "auto") {
+				acc.appendChild(el("span", "mtag auto", `Tebakan ${Math.round(Math.min(1, p.score) * 100)}%`));
+				const ok = el("button", "btn sm", "✓ Benar"); ok.type = "button";
+				ok.onclick = () => loadMap({ item_id: it.id, tiktok: p.tiktok });
+				acc.appendChild(ok);
+			} else acc.appendChild(el("span", "mtag none", "Belum ada"));
+			row.appendChild(acc);
+			list.appendChild(row);
+		});
+		if (!list.children.length) list.appendChild(el("div", "pm-empty", "Tidak ada yang cocok dengan filter."));
+	}
+	$("mapOpenBtn").onclick = () => { $("mapModal").hidden = false; renderMap(); loadMap(); };
+	$("mapClose").onclick = () => { $("mapModal").hidden = true; };
+	$("mapModal").addEventListener("click", e => { if (e.target.id === "mapModal") $("mapModal").hidden = true; });
+	$("mapSearch").addEventListener("input", e => { map.filter = e.target.value.trim(); renderMap(); });
+	$("mapOnlyTodo").addEventListener("change", e => { map.onlyTodo = e.target.checked; renderMap(); });
+	$("mapAcceptAll").onclick = async () => {
+		const autos = (map.data?.pairs || []).filter(p => p.source === "auto");
+		if (!autos.length) return toast("Tidak ada tebakan yang perlu diterima.", 4000);
+		if (!confirm(`Terima ${autos.length} tebakan sebagai pasangan pasti? Cek dulu yang persentasenya rendah.`)) return;
+		for (const p of autos) await fetch("/api/product-map", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: p.id, tiktok: p.tiktok }) });
+		loadMap();
+	};
+	document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("mapModal").hidden) { e.stopImmediatePropagation(); $("mapModal").hidden = true; } }, true);
+	loadMap();
+	setInterval(() => { if (!$("mapModal").hidden || !map.data?.tiktok?.length) loadMap(); }, 30000);
+
 	// Right column: one tab at a time so the product cart gets the full height.
 	function setSideTab(t) {
 		document.querySelectorAll(".stab").forEach(b => b.classList.toggle("on", b.dataset.tab === t));

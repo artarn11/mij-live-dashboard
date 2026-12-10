@@ -344,6 +344,24 @@ body.view-all .pbody{display:none}
 .pm-empty{color:var(--muted);padding:30px;text-align:center;grid-column:1/-1}
 @media (max-width:640px){.pm-grid{grid-template-columns:repeat(2,1fr);gap:8px}.pm-card .no{font-size:16px;min-width:36px}}
 
+/* product pairing */
+.modal-box.map-modal{width:min(1100px,100%);max-height:94vh;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.map-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:none}
+.map-list{overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:6px;padding-bottom:6px}
+.mrow{display:grid;grid-template-columns:44px 44px minmax(0,1fr) minmax(0,1.1fr) 110px;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2)}
+.mrow .no{font-weight:800;text-align:center;font-size:15px}
+.mrow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--raise)}
+.mrow .sn{font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mrow select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:7px 8px;font:inherit;font-size:12.5px}
+.mtag{font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;text-align:center;white-space:nowrap}
+.mtag.manual{background:var(--ok-bg);color:var(--ok)}
+.mtag.auto{background:var(--warn-bg);color:var(--warn)}
+.mtag.none{background:var(--raise);color:var(--muted)}
+.mtag.skip{background:var(--raise);color:var(--muted)}
+.mrow .acc{display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.mrow .acc .btn{justify-content:center;padding:3px 8px;font-size:12px}
+@media (max-width:760px){.mrow{grid-template-columns:36px 1fr;}.mrow img{display:none}.mrow select,.mrow .acc{grid-column:1/-1}}
+
 /* export menu */
 .xwrap{position:relative}
 .xmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:290px;max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:6px;box-shadow:0 12px 36px rgba(0,0,0,.5)}
@@ -553,12 +571,21 @@ html[data-theme="light"] .pc-code code{background:#f1f0ec;color:var(--text)}
 </div>
 <div class="modal" id="pinModal" hidden>
 	<div class="modal-box pin-modal" role="dialog" aria-labelledby="pinTitle">
-		<div class="modal-head"><h2 id="pinTitle">📌 Pin produk <span id="pinModalCount" class="muted" style="padding:0;font-size:13px;font-weight:500"></span></h2><button class="premove" id="pinClose" title="Tutup (Esc)">×</button></div>
+		<div class="modal-head"><h2 id="pinTitle">📌 Pin produk <span id="pinModalCount" class="muted" style="padding:0;font-size:13px;font-weight:500"></span></h2><span style="flex:1"></span><button class="btn sm" id="mapOpenBtn" type="button" title="Pasangkan produk Shopee dengan produk TikTok yang sama">🔗 Cocokkan TikTok <span class="count" id="mapTodo"></span></button><button class="premove" id="pinClose" title="Tutup (Esc)">×</button></div>
 		<div class="pinstatus pm-status" id="pinStatusBig"></div>
 		<input class="search pm-search" id="pinSearchBig" type="search" placeholder="🔎 Ketik nomor keranjang (mis. 12) atau sebagian nama (mis. pe 8 x8)…" autocomplete="off">
 		<div class="pm-grid" id="pinGrid"></div>
 	</div>
 </div>
+<div class="modal" id="mapModal" hidden>
+	<div class="modal-box map-modal" role="dialog" aria-labelledby="mapTitle">
+		<div class="modal-head"><h2 id="mapTitle">🔗 Cocokkan produk Shopee ↔ TikTok</h2><button class="premove" id="mapClose" title="Tutup (Esc)">×</button></div>
+		<p class="muted" style="padding:2px 0 8px;line-height:1.5">Nama produk di Shopee dan TikTok sering beda. Pilih produk TikTok yang sama untuk tiap SKU Shopee — cukup sekali, tersimpan. Saat klik Pin, ekstensi TikTok mem-pin persis produk pasangannya. <span id="mapInfo"></span></p>
+		<div class="map-tools"><input class="search" id="mapSearch" type="search" placeholder="🔎 Cari produk…" autocomplete="off"><label class="muted" style="padding:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="mapOnlyTodo"> Hanya yang belum pasti</label><button class="btn sm primary" id="mapAcceptAll" type="button">✓ Terima semua tebakan</button></div>
+		<div class="map-list" id="mapList"></div>
+	</div>
+</div>
+<datalist id="ttList"></datalist>
 <div class="modal" id="reportsModal" hidden>
 	<div class="modal-box" role="dialog" aria-labelledby="reportsTitle">
 		<div class="modal-head"><h2 id="reportsTitle">Laporan live</h2><button class="premove" id="reportsClose" title="Tutup">×</button></div>

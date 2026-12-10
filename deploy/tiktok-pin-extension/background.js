@@ -24,6 +24,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 			const { pages } = await chrome.storage.session.get({ pages: {} });
 			const k = `${sender.tab?.id}|${sender.frameId}`;
 			pages[k] = { ...msg.diag, title: sender.tab?.title || "", at: Date.now() };
+			if (msg.diag.titles?.length) sendTiktokProducts(msg.diag.titles);
 			for (const [kk, v] of Object.entries(pages)) if (Date.now() - v.at > 20000) delete pages[kk];
 			await chrome.storage.session.set({ pages });
 			return reply({});
@@ -86,4 +87,17 @@ async function relay(cmd) {
 		} catch {}
 	}
 	return {};
+}
+
+// The TikTok LIVE product list, so the dashboard can pair each Shopee SKU with its TikTok product.
+let lastSent = "", lastSentAt = 0;
+async function sendTiktokProducts(titles) {
+	const sig = titles.join("\n");
+	if (sig === lastSent && Date.now() - lastSentAt < 5 * 60000) return;
+	const { url, key } = await settings();
+	if (!key) return;
+	try {
+		const r = await fetch(`${url}/api/tiktok/products`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ titles }) });
+		if (r.ok) { lastSent = sig; lastSentAt = Date.now(); }
+	} catch {}
 }

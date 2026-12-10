@@ -45,6 +45,24 @@
 		// Keep the outermost clickable only (an icon inside a pin button is the same button).
 		return all.filter(x => !all.some(y => y !== x && y.b.contains(x.b)));
 	}
+	// Product name inside a row: the longest line that isn't a price, stock, number or button label.
+	function titleOf(row, btn) {
+		const lines = String(row.innerText || "").split("\n").map(l => l.trim()).filter(l => l && l !== ownText(btn));
+		const good = lines.filter(l => l.length > 6 && !/^(rp|idr|\$)|^[\d.,%\s#x×-]+$|terjual|stok|stock|sold|komisi|commission/i.test(l));
+		return (good.sort((a, b) => b.length - a.length)[0] || "").slice(0, 200);
+	}
+	// Model numbers decide: "X8" vs "X12" or "150m" vs "300m" are different products.
+	const modelTokens = s => [...tokens(s)].filter(w => /\d/.test(w));
+	function matchScore(a, b) {
+		let sc = similarity(a, b);
+		const A = modelTokens(a), B = new Set(modelTokens(b));
+		const shared = A.filter(w => B.has(w)).length;
+		const conflict = A.some(w => /^x\d+$/.test(w)) && [...B].some(w => /^x\d+$/.test(w)) && !A.some(w => /^x\d+$/.test(w) && B.has(w));
+		if (conflict) sc -= 0.5;
+		sc += 0.08 * shared;
+		return sc;
+	}
+
 	function productRows() {
 		const found = pinButtons(), btns = found.map(x => x.b);
 		const rows = [];
@@ -54,7 +72,7 @@
 				const inside = btns.filter(b => row.contains(b)).length;
 				if (inside > 1) break;
 				const text = ownText(row).replace(ownText(btn), " ").trim();
-				if (text.length > 12) { rows.push({ btn, row, text, pinned: found.find(x => x.b === btn).kind === "unpin" }); break; }
+				if (text.length > 12) { rows.push({ btn, row, text, title: titleOf(row, btn) || text, pinned: found.find(x => x.b === btn).kind === "unpin" }); break; }
 				row = row.parentElement;
 			}
 		}
@@ -72,10 +90,18 @@
 	async function pin(cmd) {
 		const rows = productRows();
 		if (!rows.length) return { ok: false, error: "daftar produk dengan tombol Pin tidak terlihat di halaman TikTok" };
-		const scored = rows.map(r => ({ ...r, score: similarity(cmd.name, r.text) })).sort((a, b) => b.score - a.score);
-		const best = scored[0];
-		const label = best.text.slice(0, 80);
-		if (best.score < 0.45) return { ok: false, error: `produk tidak ketemu (paling mirip: “${label}”)` };
+		let best;
+		if (cmd.target) {
+			// Paired in the dashboard (Shopee SKU ↔ TikTok product): pin exactly that product.
+			const t = norm(cmd.target);
+			best = rows.find(r => norm(r.title) === t) || rows.map(r => ({ ...r, score: similarity(cmd.target, r.title) })).sort((a, b) => b.score - a.score).find(r => r.score >= 0.7);
+			if (!best) return { ok: false, error: `produk pasangan “${cmd.target.slice(0, 60)}” tidak ada di daftar produk LIVE TikTok` };
+		} else {
+			const scored = rows.map(r => ({ ...r, score: matchScore(cmd.name, r.title) })).sort((a, b) => b.score - a.score);
+			best = scored[0];
+			if (best.score < 0.45) return { ok: false, error: `produk belum dipasangkan dan nama tidak mirip (paling mirip: “${best.title.slice(0, 80)}”). Pasangkan di dashboard: Pin produk → Perbesar → 🔗 Cocokkan TikTok` };
+		}
+		const label = best.title.slice(0, 80);
 		if (best.pinned) return { ok: true, matched: label, already: true };
 		realClick(best.btn);
 		await new Promise(r => setTimeout(r, 1500));
@@ -113,7 +139,8 @@
 			chrome.runtime.sendMessage({ type: "page", diag: {
 				host: location.hostname, path: location.pathname.slice(0, 60), frame: window !== top ? "iframe" : "tab",
 				rows: rows.length, buttons: pinButtons().length,
-				sample: rows.slice(0, 3).map(r => r.text.slice(0, 50)),
+				sample: rows.slice(0, 3).map(r => r.title.slice(0, 50)),
+				titles: rows.map(r => r.title),
 				pinTexts: [...new Set(clickables().map(ownText).filter(t => /pin|semat/i.test(t) && t.length < 40))].slice(0, 5)
 			} }).catch(() => {});
 		}

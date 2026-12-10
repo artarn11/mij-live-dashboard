@@ -8,6 +8,7 @@ import * as tts from "./lib/tiktokshop.js";
 import { startShopee, authUrl as shopeeAuthUrl, exchangeCode as shopeeExchange, isAuthorized as shopeeAuthorized } from "./lib/shopee.js";
 import { buildReport, productMentions } from "./lib/report.js";
 import { notify, escTg, telegramReady, createHealthWatch } from "./lib/notify.js";
+import { pairAll, setPair, saveTiktokProducts, tiktokProducts, tiktokTargetFor } from "./lib/productmap.js";
 import * as auth from "./lib/auth.js";
 import { startWatch as watchShopee } from "./lib/shopee-watch.js";
 import { Readable } from "node:stream";
@@ -101,10 +102,10 @@ let productCache = { session: "", at: 0, items: [] };
 const PRODUCTS_FILE = path.resolve("data/products.json");
 function saveProducts(items) {
 	if (!items?.length) return;
-	try { fs.mkdirSync(path.dirname(PRODUCTS_FILE), { recursive: true }); fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(items.map(it => ({ no: it.no, name: it.name })))); } catch {}
+	try { fs.mkdirSync(path.dirname(PRODUCTS_FILE), { recursive: true }); fs.writeFileSync(PRODUCTS_FILE, JSON.stringify(items.map(it => ({ id: it.id, no: it.no, name: it.name, image: it.image || "" })))); } catch {}
 }
 function knownProducts() {
-	if (productCache.items?.length) return productCache.items.map(it => ({ no: it.no, name: it.name }));
+	if (productCache.items?.length) return productCache.items.map(it => ({ id: it.id, no: it.no, name: it.name, image: it.image || "" }));
 	try { return JSON.parse(fs.readFileSync(PRODUCTS_FILE, "utf8")); } catch { return []; }
 }
 let shownCache = { at: 0, item: null };
@@ -451,6 +452,15 @@ const server = http.createServer(async (req, res) => {
 	}
 
 	// ---------- TikTok pin extension (Chrome on the live PC), key = INGEST_KEY ----------
+	if (req.method === "POST" && url.pathname === "/api/tiktok/products") {
+		const key = (process.env.INGEST_KEY || "").trim();
+		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
+		let body;
+		try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
+		const n = saveTiktokProducts(body.titles);
+		broadcast("tiktok-products", { count: n });
+		return json(res, 200, { ok: true, count: n });
+	}
 	if (url.pathname === "/api/tiktok/pin-next" || url.pathname === "/api/tiktok/pin-result") {
 		const key = (process.env.INGEST_KEY || "").trim();
 		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
@@ -509,6 +519,19 @@ const server = http.createServer(async (req, res) => {
 		return;
 	}
 
+	// Shopee SKU ↔ TikTok product pairs (for the TikTok pin extension).
+	if (url.pathname === "/api/product-map") {
+		if (req.method === "POST") {
+			let body;
+			try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
+			if (!body.item_id) return json(res, 400, { error: "item_id kosong" });
+			setPair(body.item_id, body.tiktok === undefined ? null : body.tiktok);
+		}
+		const shopee = knownProducts().filter(x => x.id != null);
+		const tt = tiktokProducts();
+		return json(res, 200, { shopee, tiktok: tt.titles, tiktokAt: tt.at, pairs: pairAll(shopee, tt.titles) });
+	}
+
 	if (req.method === "GET" && url.pathname === "/api/reports") {
 		let list = [];
 		try {
@@ -534,7 +557,10 @@ const server = http.createServer(async (req, res) => {
 					if (!it) return json(res, 400, { error: "Produk tidak ada di keranjang live ini" });
 					await pinItem(sessionId, it.id, it.shopId);
 					expectedPin = { id: it.id, no: it.no, name: it.name, at: Date.now() };
-					tiktokPinCmd = { id: Date.now(), no: it.no, name: it.name, at: Date.now() };
+					const tt = tiktokTargetFor(it, knownProducts());
+					var ttSkip = !!tt.skip;
+					tiktokPinCmd = tt.skip ? null : { id: Date.now(), no: it.no, name: it.name, target: tt.target || "", at: Date.now() };
+					if (tt.target) expectedPin.tiktok = tt.target;
 					// Facebook: the Page comments the product on its live (no product pin exists there).
 					var fb = null;
 					if (process.env.FB_PIN_COMMENT !== "0" && facebookLiveId()) {
@@ -543,7 +569,7 @@ const server = http.createServer(async (req, res) => {
 				}
 				shownCache.at = 0;
 				broadcast("pin", { expected: expectedPin, tiktok: tiktokPinCmd });
-				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive() });
+				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokSkip: !!ttSkip });
 			}
 			if (productCache.session !== sessionId || Date.now() - productCache.at > 60000 || url.searchParams.get("refresh")) {
 				productCache = { session: sessionId, at: Date.now(), items: await getLiveItems(sessionId) };
