@@ -61,6 +61,26 @@ function Find-SessionInFiles([int]$minutes = 20) {
 	return $null
 }
 
+# Every session number seen in Shopee Live Studio files changed lately, newest first.
+# The dashboard asks Shopee which one is this shop's running live, so old ones don't matter.
+function Find-SessionCandidates([int]$minutes = 30) {
+	$since = (Get-Date).AddMinutes(-$minutes)
+	$files = foreach ($d in Get-ShopeeFolders) {
+		Get-ChildItem -Path $d.FullName -File -Recurse -ErrorAction SilentlyContinue |
+			Where-Object { $_.LastWriteTime -gt $since -and $_.Length -lt 200MB -and $_.Extension -match '^\.(log|txt|json|ldb|xml|ini|cfg)$|^$' }
+	}
+	$seen = New-Object System.Collections.Generic.List[string]
+	foreach ($f in ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 25)) {
+		$found = [regex]::Matches((Read-Tail $f.FullName), $SessionRe)
+		for ($i = $found.Count - 1; $i -ge 0; $i--) {
+			$v = $found[$i].Groups[1].Value
+			if (-not $seen.Contains($v)) { $seen.Add($v) }
+			if ($seen.Count -ge 15) { return $seen.ToArray() }
+		}
+	}
+	return $seen.ToArray()
+}
+
 function Find-SessionInClipboard {
 	$t = (Get-Clipboard -Raw) -as [string]
 	if (-not $t) { return $null }
@@ -122,6 +142,7 @@ if ($Scan) {
 				Write-Host ("  {0:HH:mm}  {1}{2}" -f $_.LastWriteTime, $_.FullName, $hit)
 			}
 	}
+	Write-Host "`nNomor sesi yang ditemukan (terbaru dulu): $((Find-SessionCandidates 180) -join ', ')" -ForegroundColor Cyan
 	$r = Find-SessionInFiles 180
 	Write-Host "`nHasil: " -NoNewline -ForegroundColor Cyan
 	if ($r) { Write-Host "session $($r.session) dari $($r.file)" -ForegroundColor Green } else { Write-Host "belum ketemu. Jalankan ini lagi SAAT sedang live di Shopee Live Studio, lalu kirim hasilnya." -ForegroundColor Yellow }
@@ -133,19 +154,30 @@ $last = ""
 New-Item -ItemType Directory -Force -Path $Home2 | Out-Null
 function Log([string]$t) { Write-Host $t; Add-Content -Path $LogFile -Value $t }
 Log ("{0:yyyy-MM-dd HH:mm:ss}  Helper Shopee jalan, mengirim ke {1}" -f (Get-Date), $Dashboard)
+$lastSent = [datetime]::MinValue
+$connected = ""
 while ($true) {
 	$r = Find-SessionInClipboard
-	if (-not $r) { $r = Find-SessionInFiles }
+	$body = $null; $sig = ""
 	if ($r) {
-		$id = if ($r.session) { $r.session } else { $r.link }
-		if ($id -ne $last) {
-			$body = if ($r.session) { @{ session = $r.session } } else { @{ link = $r.link } }
-			try {
-				$res = Invoke-RestMethod -Method Post -Uri "$Dashboard/api/shopee/session" -Headers @{ "X-Ingest-Key" = $Key } `
-					-ContentType "application/json" -Body ($body | ConvertTo-Json -Compress) -TimeoutSec 15
-				$last = $id
-				Log ("{0:yyyy-MM-dd HH:mm:ss}  sesi {1} terkirim ({2}){3}" -f (Get-Date), $res.session, $r.file, $(if ($res.switched) { " -> dashboard tersambung" } else { "" }))
-			} catch { Log ("{0:yyyy-MM-dd HH:mm:ss}  gagal kirim: {1}" -f (Get-Date), $_.Exception.Message) }
+		$body = if ($r.session) { @{ session = $r.session } } else { @{ link = $r.link } }
+		$sig = "clip:" + $(if ($r.session) { $r.session } else { $r.link })
+	} else {
+		$c = @(Find-SessionCandidates)
+		if ($c.Count) { $body = @{ sessions = $c }; $sig = "files:" + ($c -join ",") }
+	}
+	# Send when something new shows up, and keep asking every minute until the dashboard connects.
+	if ($body -and ($sig -ne $last -or (-not $connected -and ((Get-Date) - $lastSent).TotalSeconds -ge 60))) {
+		$lastSent = Get-Date
+		try {
+			$res = Invoke-RestMethod -Method Post -Uri "$Dashboard/api/shopee/session" -Headers @{ "X-Ingest-Key" = $Key } `
+				-ContentType "application/json" -Body ($body | ConvertTo-Json -Compress) -TimeoutSec 30
+			$last = $sig
+			if ($res.session) { $connected = $res.session }
+			Log ("{0:yyyy-MM-dd HH:mm:ss}  sesi {1} {2}" -f (Get-Date), $res.session, $(if ($res.switched) { "-> dashboard tersambung" } else { "sudah tersambung" }))
+		} catch {
+			$last = $sig; $connected = ""
+			Log ("{0:yyyy-MM-dd HH:mm:ss}  belum ada sesi live yang cocok ({1})" -f (Get-Date), ($sig.Substring(0, [Math]::Min(80, $sig.Length))))
 		}
 	}
 	Start-Sleep -Seconds 10

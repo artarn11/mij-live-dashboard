@@ -489,6 +489,19 @@ const server = http.createServer(async (req, res) => {
 		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
 		let body;
 		try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
+		if (Array.isArray(body.sessions)) {
+			// Candidates from Shopee Live Studio files: connect to the first one that is ours and live.
+			const c = Object.values(conns).find(x => x.platform === "shopee");
+			const cur = c ? parseSession(c.target) : "";
+			const list = [...new Set(body.sessions.map(x => String(x).replace(/\D/g, "")).filter(x => x.length >= 6))].slice(0, 15);
+			if (cur && list.includes(cur) && c.state !== "ended" && stops[c.id]) return json(res, 200, { ok: true, session: cur, switched: false });
+			for (const sid of list) {
+				if (sid === cur) continue;
+				const r = await offerShopeeSession(sid, "helper");
+				if (!r.error) return json(res, 200, r);
+			}
+			return json(res, 404, { error: "tidak ada sesi live Shopee milik toko ini di antara " + list.length + " nomor" });
+		}
 		const r = await offerShopeeSession(body.session || body.link, "helper");
 		return json(res, r.error ? 400 : 200, r);
 	}
