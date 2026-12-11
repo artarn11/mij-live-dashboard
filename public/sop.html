@@ -59,19 +59,27 @@ html[data-theme="light"]{--bg:#f4f4f1;--panel:#ffffff;--panel-2:#f7f7f4;--line:#
 	<p class="note">Buka dashboard di Chrome PC live dan login dulu. Setelah dua alat ini terpasang, Shopee tersambung sendiri dan tombol Pin ikut jalan di TikTok.</p>
 
 	<div class="tool">
-	<h3><span class="p sh">Shopee</span> Helper — kartu Shopee tersambung sendiri</h3>
+	<h3><span class="p sh">Shopee</span> Helper — kartu Shopee tersambung sendiri + preview video Shopee</h3>
 	<ol class="steps">
 		<li>Tekan tombol <b>Windows</b>, ketik <b>PowerShell</b>, buka.</li>
 		<li>Klik <b>Copy</b> di bawah, tempel di PowerShell (klik kanan), tekan <b>Enter</b>.</li>
 		<li>Muncul tulisan hijau <b>"Terpasang"</b> = beres. Helper jalan sendiri setiap PC nyala.</li>
+		<li><b>Sudah pernah pasang?</b> Jalankan perintah yang sama sekali lagi — helper lama otomatis diganti versi terbaru (versi baru mengirim preview video Shopee ke Studio).</li>
 	</ol>
 	<div class="code"><code id="pcShopeeCmd">memuat…</code><button type="button" data-copy="pcShopeeCmd">Copy</button></div>
+	<div class="lbl">Cek helper (jalankan SAAT Shopee Live Studio terbuka & sedang live)</div>
+	<div class="code"><code id="pcShopeeScan">powershell -ExecutionPolicy Bypass -File $env:LOCALAPPDATA\MIJ\shopee-helper.ps1 -Scan</code><button type="button" data-copy="pcShopeeScan">Copy</button></div>
+	<ol class="steps">
+		<li>Harus ada baris <b>"Jendela Live Studio untuk preview: … cuplikan OK"</b>. Kalau <b>GAGAL</b> / <b>tidak ketemu</b>, foto hasilnya dan kirim ke tim.</li>
+		<li>Jendela Shopee Live Studio <b>jangan di-minimize</b> selama live (boleh tertutup jendela lain).</li>
+	</ol>
 	</div>
 
 	<div class="tool">
 	<h3><span class="p tt">TikTok</span> Ekstensi Pin — produk ikut ter-pin di TikTok</h3>
 	<ol class="steps">
-		<li><a class="dl" href="downloads/mij-tiktok-pin.zip" download>⬇ Download ekstensi</a> → klik kanan file-nya → <b>Extract All</b>.</li>
+		<li><a class="dl" href="downloads/mij-tiktok-pin.zip" download>⬇ Download ekstensi</a> (versi terbaru <b>1.9.1</b>) → klik kanan file-nya → <b>Extract All</b>.</li>
+		<li><b>Sudah pernah pasang?</b> Extract dan <b>timpa</b> folder <b>tiktok-pin-extension</b> yang lama → <code>chrome://extensions</code> → klik ↻ di <b>MIJ TikTok Pin</b> (pastikan angkanya 1.9.1) → refresh halaman LIVE Manager. Versi ini mengirim GMV TikTok &amp; produk yang sedang di-pin ke Studio.</li>
 		<li>Chrome → buka <code>chrome://extensions</code> → nyalakan <b>Developer mode</b> (kanan atas) → <b>Load unpacked</b> → pilih folder <b>tiktok-pin-extension</b>.</li>
 		<li>Klik ikon puzzle 🧩 → <b>📌 MIJ TikTok Pin</b> → isi dua kolom ini → <b>Simpan</b>. Langkah <b>1. Dashboard &amp; kunci</b> harus ✓ hijau. Langkah <b>2. Halaman LIVE TikTok</b> baru ✓ setelah live mulai dan daftar produk dengan tombol Pin tampil — sebelum live masih ⏳, itu normal.</li>
 		<li>Ekstensi ini <b>hanya untuk TikTok</b>. Shopee di-pin langsung oleh dashboard, Facebook tidak punya fitur pin (Page otomatis komentar produk).</li>
