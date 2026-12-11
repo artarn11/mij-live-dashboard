@@ -347,10 +347,12 @@ body.dragging .stage video{pointer-events:none}
 		const tt = Object.values(conns).find(c => c.platform === "tiktok" && c.state === "live" && c.ttMetrics);
 		const m = shp?.preview?.metrics || {}, t = tt?.ttMetrics || {};
 		const sum = (a, b) => a == null && b == null ? null : (Number(a) || 0) + (Number(b) || 0);
+		// Share per platform as a percentage, only when both have numbers.
+		const share = (a, b) => { a = Number(a) || 0; b = Number(b) || 0; if (!a || !b) return ""; const p = Math.round(a / (a + b) * 100); return `Shopee ${p}% · TikTok ${100 - p}%`; };
 		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
 		const tiles = [
-			[fmtRpShort(sum(m.gmv, t.gmv)), "GMV"],
-			[fmtNum(sum(m.orders, t.sold)), "Pesanan"],
+			[fmtRpShort(sum(m.gmv, t.gmv)), "GMV", share(m.gmv, t.gmv)],
+			[fmtNum(sum(m.orders, t.sold)), "Pesanan", share(m.orders, t.sold)],
 			[fmtNum(view), "Penonton"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"],
 			[fmtNum(m.atc), "Masuk keranjang"]
 		];
