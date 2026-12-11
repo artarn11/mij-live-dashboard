@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio Live MIJ</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f1f2f4;--panel:#fff;--line:#e3e5e8;--text:#161823;--muted:#757a83;--teal:#00a19b;--teal-bg:#e3f6f5;--red:#fe2c55;--red-bg:#ffecf0;--orange:#ee4d2d}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer}
+.top{height:56px;background:#111;color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px}
+.top b{font-size:18px}
+.top .sp{flex:1}
+.top a{color:#fff;text-decoration:none;border:1px solid #444;border-radius:8px;padding:5px 12px;font-size:13px}
+.kpis{display:flex;gap:22px;font-size:12px;color:#bbb}
+.kpis b{display:block;color:#fff;font-size:16px}
+.wrap{display:grid;grid-template-columns:minmax(330px,1fr) minmax(380px,1.15fr) minmax(300px,.95fr);gap:12px;padding:12px;height:calc(100vh - 56px)}
+.col{background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.colh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;font-weight:700;font-size:16px}
+.colh .sub{font-weight:500;color:var(--muted);font-size:13px}
+.colh .sp{flex:1}
+/* products */
+.search{margin:0 16px 10px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;width:calc(100% - 32px)}
+.plist{overflow:auto;padding:0 12px 12px;flex:1}
+.prow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;display:grid;grid-template-columns:44px 72px 1fr;gap:10px;align-items:start;background:#fff}
+.prow.pinned{background:var(--teal-bg);border-color:#9fdcd8}
+.pno{width:40px;height:40px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-weight:600;background:#fff}
+.prow img{width:72px;height:72px;border-radius:6px;object-fit:cover;background:#eee}
+.pname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{display:inline-block;background:var(--red-bg);color:var(--red);font-size:12px;padding:1px 6px;border-radius:3px;margin:4px 0}
+.price{font-size:17px;font-weight:600}
+.price s{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+.pfoot{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.pfoot .sp{flex:1}
+.btn-pin{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:6px 16px;font-weight:600}
+.btn-unpin{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 12px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px}
+.badge.ok{background:#d9f5ea;color:#0a8a5a}
+.badge.wait{background:#fff3d6;color:#a06a00}
+.badge.no{background:#ffe3e3;color:#c22}
+.badge.pin{background:var(--teal);color:#fff}
+/* stage */
+.tabs{display:flex;gap:6px;padding:10px 12px;background:#111;flex-wrap:wrap}
+.tabs button{background:#2a2b30;color:#ddd;border:0;border-radius:999px;padding:5px 12px;font-size:13px;display:flex;gap:6px;align-items:center}
+.tabs button.on{background:#fff;color:#111;font-weight:600}
+.tabs img{width:16px;height:16px}
+.stage{position:relative;background:#000;height:46vh;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage video{height:100%;max-width:100%}
+.stage .msg{color:#aaa;padding:20px;text-align:center}
+.stage .live{position:absolute;left:10px;top:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px}
+.stage .viewers{position:absolute;left:62px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:4px}
+.stage .arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.85);font-size:22px;z-index:3}
+.stage .arrow.l{left:10px}.stage .arrow.r{right:10px}
+.shp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px;width:100%;align-self:flex-start;margin-top:40px}
+.shp-stats div{background:#1d1e22;border-radius:8px;padding:10px;color:#fff}
+.shp-stats b{display:block;font-size:18px}
+.shp-stats span{font-size:12px;color:#aaa}
+.pcard{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:10px;padding:10px;display:flex;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:2}
+.pcard .im{position:relative;width:76px;height:76px;flex:none;border-radius:6px;overflow:hidden;background:#eee}
+.pcard .im img{width:100%;height:100%;object-fit:cover}
+.pcard .im span{position:absolute;left:0;top:0;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:700;padding:1px 7px;border-bottom-right-radius:6px}
+.pcard .info{min-width:0;flex:1}
+.pcard .src{position:absolute;right:10px;top:8px;font-size:11px;color:var(--muted)}
+.nopin{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.92);border-radius:10px;padding:12px;font-weight:600;color:#a06a00;z-index:2}
+/* chat */
+.chath{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-weight:700;font-size:16px}
+.chath .sp{flex:1}
+.flt{display:flex;gap:6px;padding:0 16px 8px}
+.flt button{border:0;background:transparent;border-radius:6px;padding:4px 10px;color:var(--muted)}
+.flt button.on{background:#eef0f2;color:var(--text);font-weight:600}
+.chat{flex:1;overflow:auto;padding:0 16px 12px}
+.cm{display:flex;gap:10px;padding:7px 0}
+.cm .av{width:32px;height:32px;border-radius:999px;background:#dfe2e6;flex:none;overflow:hidden;display:grid;place-items:center;font-weight:700;color:#666}
+.cm .av img{width:100%;height:100%;object-fit:cover}
+.cm .nm{color:var(--muted);font-size:13px}
+.cm .pf{font-size:10.5px;font-weight:700;border-radius:3px;padding:0 5px;margin-left:6px;color:#fff}
+.pf.tiktok{background:#111}.pf.shopee{background:var(--orange)}.pf.facebook{background:#1877f2}
+.cm.q .tx{background:#fff7e0;border-radius:6px;padding:2px 6px;display:inline-block}
+/* right */
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px 12px}
+.tile{background:#f6f7f8;border-radius:8px;padding:10px}
+.tile span{font-size:12px;color:var(--muted)}
+.tile b{display:block;font-size:20px;font-weight:600}
+.act{flex:1;overflow:auto;padding:0 16px 12px}
+.ac{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:13.5px;color:#444}
+.ac .av{width:28px;height:28px;border-radius:999px;background:#dfe2e6;flex:none;overflow:hidden}
+.ac .av img{width:100%;height:100%;object-fit:cover}
+.toast{position:fixed;right:16px;bottom:16px;background:#111;color:#fff;border-radius:10px;padding:12px 16px;max-width:420px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr;height:auto}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
+</style>
+</head>
+<body>
+<div class="top">
+	<b>Studio Live MIJ</b>
+	<div class="kpis"><div><b id="kGmv">–</b>GMV Shopee</div><div><b id="kView">–</b>penonton</div><div><b id="kCom">0</b>komentar</div><div><b id="kQ">0</b>pertanyaan</div></div>
+	<span class="sp"></span>
+	<a href="/">← Dashboard biasa</a>
+</div>
+<div class="wrap">
+	<section class="col">
+		<div class="colh">Produk <span class="sub" id="pCount"></span><span class="sp"></span><button class="btn-unpin" id="refresh" title="Muat ulang keranjang Shopee">↻</button></div>
+		<input class="search" id="search" placeholder="Cari nomor atau nama produk">
+		<div class="plist" id="plist"></div>
+	</section>
+	<section class="col">
+		<div class="tabs" id="tabs"></div>
+		<div class="stage" id="stage"></div>
+		<div class="chath">Chat<span class="sp"></span></div>
+		<div class="flt" id="flt"><button data-f="all" class="on">Semua</button><button data-f="q">Pertanyaan</button></div>
+		<div class="chat" id="chat"></div>
+	</section>
+	<section class="col">
+		<div class="colh">Analitik live</div>
+		<div class="tiles" id="tiles"></div>
+		<div class="colh">Aktivitas</div>
+		<div class="act" id="act"></div>
+	</section>
+</div>
+<script src="vendor/hls.min.js"></script>
+<script>
+(() => {
+	const $ = id => document.getElementById(id);
+	const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+	const ICON = { tiktok: "icons/tiktok.png", shopee: "icons/shopee.png", facebook: "icons/facebook.png" };
+	const LABEL = { tiktok: "TikTok", shopee: "Shopee", facebook: "Facebook" };
+	const QRE = /\?|\b(harga|berapa|brp|ready|stok|stock|ongkir|cod|ukuran|size|warna|kapan|link|keranjang|promo|diskon|voucher|garansi|original|ori)\b/i;
+	const fmtRp = n => n == null || isNaN(n) ? "–" : "Rp" + Math.round(Number(n)).toLocaleString("id-ID");
+	const fmtNum = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("id-ID");
+	const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+	const conns = {}; let products = [], shown = null, expected = null, filter = "all", active = localStorage.getItem("studioActive") || "";
+	const msgs = []; let nCom = 0, nQ = 0, hls = null, stageKey = "";
+
+	function toast(t, ms = 6000) { const d = el("div", "toast"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+
+	// ---- TikTok pin check: compare what LIVE Manager says is pinned with what we asked to pin
+	function tiktokState() {
+		const tt = Object.values(conns).filter(c => c.platform === "tiktok" && c.state === "live");
+		if (!expected || !tt.length) return null;
+		return tt.map(c => {
+			const p = c.pinned, want = [expected.tiktok, expected.name].filter(Boolean).map(norm);
+			const got = p ? norm(p.title) : "";
+			const ok = !!(p && p.at >= expected.at - 120000 && got && want.some(w => w && (w.startsWith(got.slice(0, 40)) || got.startsWith(w.slice(0, 40)))));
+			return { label: c.label || "TikTok", ok, secs: Math.round((Date.now() - expected.at) / 1000) };
+		});
+	}
+
+	// ---- products (Shopee live cart)
+	async function loadProducts(refresh) {
+		const r = await fetch("/api/products" + (refresh ? "?refresh=1" : "")).then(x => x.json()).catch(() => ({ error: "Server tidak merespons" }));
+		if (r.error) { $("plist").replaceChildren(el("div", "cm", r.error)); return; }
+		products = r.items || []; shown = r.shown; if (r.expected) expected = r.expected;
+		renderProducts(); renderStage();
+	}
+	function productRow(it, isPinned) {
+		const row = el("div", "prow" + (isPinned ? " pinned" : ""));
+		row.appendChild(el("div", "pno", String(it.no)));
+		const im = el("img"); im.src = it.image || ""; im.alt = ""; im.referrerPolicy = "no-referrer"; row.appendChild(im);
+		const info = el("div");
+		const nm = el("div", "pname", it.name); nm.title = it.name; info.appendChild(nm);
+		const p = Number(it.price), o = Number(it.original);
+		if (o > p) info.appendChild(el("span", "tag", `LIVE only ${Math.round((1 - p / o) * 100)}% off`));
+		const pr = el("div", "price", fmtRp(p)); if (o > p) pr.appendChild(el("s", null, fmtRp(o))); info.appendChild(pr);
+		const f = el("div", "pfoot");
+		if (isPinned) {
+			f.appendChild(el("span", "badge pin", "📌 Pinned"));
+			f.appendChild(el("span", "badge ok", "Shopee ✓"));
+			(tiktokState() || []).forEach(t => f.appendChild(el("span", "badge " + (t.ok ? "ok" : t.secs > 60 ? "no" : "wait"), `${t.label} ${t.ok ? "✓" : "⏳ " + t.secs + " dtk"}`)));
+		}
+		f.appendChild(el("span", "sp"));
+		const b = el("button", isPinned ? "btn-unpin" : "btn-pin", isPinned ? "📌 Pin lagi" : "📌 Pin");
+		b.onclick = () => pin(it);
+		f.appendChild(b);
+		info.appendChild(f);
+		row.appendChild(info);
+		return row;
+	}
+	function renderProducts() {
+		$("pCount").textContent = `(${products.length})`;
+		const q = norm($("search").value), words = q.split(" ").filter(Boolean);
+		const pinnedId = shown && String(shown.id);
+		const list = products.filter(it => !words.length || words.every(w => norm(it.name).includes(w) || String(it.no) === w));
+		const pinned = list.find(it => String(it.id) === pinnedId);
+		const rows = [];
+		if (pinned) rows.push(productRow(pinned, true));
+		list.forEach(it => { if (it !== pinned) rows.push(productRow(it, false)); });
+		$("plist").replaceChildren(...rows);
+	}
+	async function pin(it) {
+		const r = await fetch("/api/products/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: it.id }) }).then(x => x.json()).catch(() => ({ error: "Server tidak merespons" }));
+		if (r.error) return toast("Gagal pin: " + r.error, 9000);
+		if (r.expected) expected = r.expected;
+		toast(`📌 #${it.no} di-pin di Shopee.` + (r.tiktokUnpaired ? " TikTok: belum dipasangkan, pin manual." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : "") + (r.fb?.error ? " Facebook gagal komentar: " + r.fb.error : ""));
+		loadProducts();
+	}
+	$("search").oninput = renderProducts;
+	$("refresh").onclick = () => loadProducts(true);
+
+	// ---- stage: one live at a time, pinned product card like LIVE Manager
+	const liveIds = () => Object.keys(conns).filter(id => conns[id].state === "live");
+	function activeId() { const ids = liveIds(); return ids.includes(active) ? active : ids[0] || ""; }
+	function renderTabs() {
+		const ids = liveIds(), act = activeId();
+		$("tabs").replaceChildren(...ids.map(id => {
+			const c = conns[id], b = el("button", id === act ? "on" : "");
+			const ic = el("img"); ic.src = ICON[c.platform]; b.append(ic, el("span", null, c.label || LABEL[c.platform]));
+			b.onclick = () => { active = id; localStorage.setItem("studioActive", id); renderTabs(); renderStage(); };
+			return b;
+		}));
+	}
+	function step(d) { const ids = liveIds(); if (ids.length < 2) return; const i = ids.indexOf(activeId()); active = ids[(i + d + ids.length) % ids.length]; localStorage.setItem("studioActive", active); renderTabs(); renderStage(); }
+	document.addEventListener("keydown", e => { if (e.target.tagName === "INPUT") return; if (e.key === "ArrowLeft") step(-1); if (e.key === "ArrowRight") step(1); });
+	function pinnedFor(c) {
+		if (c.platform === "tiktok") { const p = c.pinned; return p ? { no: p.no, title: p.title, promo: p.promo, price: p.price, original: p.original, image: p.image, src: p.source === "manager" ? "dari LIVE Manager" : "dari live TikTok" } : null; }
+		if (c.platform === "shopee" && shown) { const p = Number(shown.price), o = Number(shown.original); return { no: shown.no, title: shown.name, promo: o > p ? `LIVE only ${Math.round((1 - p / o) * 100)}% off` : "", price: fmtRp(p), original: o > p ? fmtRp(o) : "", image: shown.image, src: "dari Shopee" }; }
+		return null;
+	}
+	function renderStage() {
+		const id = activeId(), c = conns[id], st = $("stage");
+		const key = id + "|" + (c?.preview?.src || c?.preview?.type || "");
+		if (key !== stageKey) {
+			stageKey = key;
+			if (hls) { hls.destroy(); hls = null; }
+			st.replaceChildren();
+			if (!c) { st.appendChild(el("div", "msg", "Belum ada live yang tersambung.")); return; }
+			const p = c.preview;
+			if (p && p.type === "hls" && p.src && window.Hls && Hls.isSupported()) {
+				const v = el("video"); v.muted = true; v.autoplay = true; v.playsInline = true; st.appendChild(v);
+				hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10, startLevel: 0 }); hls.loadSource(p.src); hls.attachMedia(v); v.play().catch(() => {});
+				const snd = el("button", "arrow", "🔇"); snd.style.cssText = "left:auto;right:10px;top:26px;transform:none;font-size:16px"; snd.onclick = () => { v.muted = !v.muted; snd.textContent = v.muted ? "🔇" : "🔊"; }; st.appendChild(snd);
+			} else if (c.platform === "shopee") {
+				st.appendChild(el("div", "shp-stats"));
+			} else st.appendChild(el("div", "msg", "Video live ini tidak bisa diputar di sini."));
+			st.appendChild(el("span", "live", "LIVE"));
+			st.appendChild(el("span", "viewers", "👁 " + fmtNum(c.viewers)));
+			if (liveIds().length > 1) { const l = el("button", "arrow l", "‹"), r = el("button", "arrow r", "›"); l.onclick = () => step(-1); r.onclick = () => step(1); st.append(l, r); }
+		}
+		if (!c) return;
+		const vw = st.querySelector(".viewers"); if (vw) vw.textContent = "👁 " + fmtNum(c.viewers);
+		const ss = st.querySelector(".shp-stats");
+		if (ss) { const m = c.preview?.metrics || {}; ss.replaceChildren(...[[fmtRp(m.gmv), "Penjualan"], [fmtNum(m.orders), "Pesanan"], [fmtNum(m.ccu), "Penonton"], [fmtNum(m.atc), "Masuk keranjang"], [fmtNum(m.views), "Ditonton"], [fmtNum(m.comments), "Komentar"]].map(([v, l]) => { const d = el("div"); d.append(el("b", null, v), el("span", null, l)); return d; })); }
+		st.querySelectorAll(".pcard,.nopin").forEach(x => x.remove());
+		const it = pinnedFor(c);
+		if (it) {
+			const card = el("div", "pcard"), im = el("div", "im");
+			if (it.image) { const i = el("img"); i.src = it.image; i.referrerPolicy = "no-referrer"; im.appendChild(i); }
+			if (it.no) im.appendChild(el("span", null, String(it.no)));
+			const info = el("div", "info");
+			const nm = el("div", "pname", it.title); info.appendChild(nm);
+			if (it.promo) info.appendChild(el("span", "tag", it.promo));
+			const pr = el("div", "price", it.price || ""); if (it.original) pr.appendChild(el("s", null, it.original)); info.appendChild(pr);
+			card.append(im, info, el("span", "src", it.src));
+			st.appendChild(card);
+		} else if (c.platform === "tiktok") {
+			st.appendChild(el("div", "nopin", "Belum ada data produk ter-pin. Pastikan ekstensi TikTok Pin versi 1.9 aktif di PC live dan LIVE Manager terbuka."));
+		}
+		renderTiles();
+	}
+
+	// ---- analytics + activity
+	function renderTiles() {
+		const shp = Object.values(conns).find(c => c.platform === "shopee" && c.state === "live");
+		const m = shp?.preview?.metrics || {};
+		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
+		$("kGmv").textContent = fmtRp(m.gmv); $("kView").textContent = fmtNum(view); $("kCom").textContent = fmtNum(nCom); $("kQ").textContent = fmtNum(nQ);
+		const tiles = [[fmtRp(m.gmv), "GMV Shopee"], [fmtNum(m.orders), "Pesanan Shopee"], [fmtNum(view), "Penonton (semua)"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"], [fmtNum(m.atc), "Masuk keranjang"]];
+		Object.values(conns).filter(c => c.state === "live").forEach(c => tiles.push([fmtNum(c.viewers), "Penonton " + (c.label || LABEL[c.platform])]));
+		$("tiles").replaceChildren(...tiles.slice(0, 9).map(([v, l]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); return d; }));
+	}
+	const avatar = m => { const a = el("div", "av"); if (m.avatar) { const i = el("img"); i.src = m.avatar; i.referrerPolicy = "no-referrer"; a.appendChild(i); } else a.textContent = (m.name || "?").slice(0, 1).toUpperCase(); return a; };
+	function addMessage(m, live = true) {
+		if (m.event || m.gift) {
+			const words = { joined: "baru masuk", followed: "mulai follow", shared: "share live" };
+			const a = el("div", "ac"); a.appendChild(avatar(m));
+			a.appendChild(el("span", null, `${m.name} ${m.gift ? "kirim " + m.gift : words[m.event] || m.event} · ${LABEL[m.platform] || ""}`));
+			$("act").prepend(a);
+			while ($("act").children.length > 120) $("act").lastChild.remove();
+			return;
+		}
+		if (!m.text) return;
+		const q = QRE.test(m.text);
+		nCom++; if (q) nQ++;
+		msgs.push({ m, q });
+		if (msgs.length > 800) msgs.shift();
+		if (filter === "q" && !q) { if (live) renderTiles(); return; }
+		$("chat").prepend(chatRow(m, q));
+		while ($("chat").children.length > 300) $("chat").lastChild.remove();
+		if (live) renderTiles();
+	}
+	function chatRow(m, q) {
+		const r = el("div", "cm" + (q ? " q" : "")); r.appendChild(avatar(m));
+		const b = el("div"); const nm = el("div", "nm", m.name);
+		nm.appendChild(el("span", "pf " + m.platform, m.platform === "tiktok" && m.account ? m.account : LABEL[m.platform] || m.platform));
+		b.append(nm, el("div", "tx", m.text)); r.appendChild(b); return r;
+	}
+	function renderChat() { $("chat").replaceChildren(...msgs.filter(x => filter === "all" || x.q).slice(-300).reverse().map(x => chatRow(x.m, x.q))); }
+	$("flt").onclick = e => { const f = e.target.dataset?.f; if (!f) return; filter = f; [...$("flt").children].forEach(b => b.classList.toggle("on", b.dataset.f === f)); renderChat(); };
+
+	// ---- live updates
+	const es = new EventSource("/events");
+	es.addEventListener("init", e => {
+		const d = JSON.parse(e.data);
+		Object.keys(conns).forEach(k => delete conns[k]);
+		(d.connections || []).forEach(c => conns[c.id] = c);
+		if (!msgs.length) (d.history || []).forEach(m => addMessage(m, false));
+		renderTabs(); renderStage();
+	});
+	es.addEventListener("status", e => { const s = JSON.parse(e.data); const was = conns[s.id]?.state; conns[s.id] = s; if (was !== s.state) renderTabs(); renderStage(); if (s.platform === "tiktok") renderProducts(); });
+	es.addEventListener("removed", e => { delete conns[JSON.parse(e.data).id]; renderTabs(); renderStage(); });
+	es.addEventListener("message", e => addMessage(JSON.parse(e.data)));
+	es.addEventListener("notice", e => toast(JSON.parse(e.data).text, 9000));
+	es.addEventListener("pin", e => { const d = JSON.parse(e.data); expected = d.expected; loadProducts(); });
+	loadProducts();
+	setInterval(loadProducts, 15000);
+	setInterval(() => { if (expected) renderProducts(); }, 5000);
+})();
+</script>
+</body>
+</html>
