@@ -700,8 +700,12 @@ const server = http.createServer(async (req, res) => {
 				else {
 					const it = (productCache.items || []).find(x => String(x.id) === String(body.item_id));
 					if (!it) return json(res, 400, { error: "Produk tidak ada di keranjang live ini" });
-					await pinItem(sessionId, it.id, it.shopId);
-					expectedPin = { id: it.id, no: it.no, name: it.name, at: Date.now() };
+					// Shopee sometimes refuses API pins mid-live (error 7905001 ErrorMsgShowItem). Don't let that block TikTok/Facebook.
+					var shopeeErr = null;
+					try { await pinItem(sessionId, it.id, it.shopId); }
+					catch (e) { shopeeErr = /7905001|ErrorMsgShowItem|internal/i.test(e.message) ? "Shopee menolak pin dari dashboard — pin manual di Shopee Live Studio" : "Shopee: " + e.message; console.log(`  [shopee-pin] #${it.no} GAGAL ${e.message}`); }
+					expectedPin = shopeeErr ? null : { id: it.id, no: it.no, name: it.name, at: Date.now() };
+					if (!expectedPin) expectedPin = { id: it.id, no: it.no, name: it.name, at: Date.now(), shopeeFailed: true };
 					const tt = tiktokTargetFor(it, knownProducts());
 					var ttSkip = !!tt.skip;
 					var ttUnpaired = !!tt.unpaired;
@@ -716,7 +720,7 @@ const server = http.createServer(async (req, res) => {
 				}
 				shownCache.at = 0;
 				broadcast("pin", { expected: expectedPin, tiktok: tiktokPinCmd });
-				return json(res, 200, { ok: true, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokCover: tiktokPinCoverage(), tiktokSkip: !!ttSkip, tiktokUnpaired: !!ttUnpaired });
+				return json(res, 200, { ok: true, shopeeError: typeof shopeeErr !== "undefined" ? shopeeErr : null, expected: expectedPin, fb, tiktokExt: tiktokExtActive(), tiktokCover: tiktokPinCoverage(), tiktokSkip: !!ttSkip, tiktokUnpaired: !!ttUnpaired });
 			}
 			if (productCache.session !== sessionId || Date.now() - productCache.at > 60000 || url.searchParams.get("refresh")) {
 				productCache = { session: sessionId, at: Date.now(), items: await getLiveItems(sessionId) };
