@@ -1092,7 +1092,8 @@
 			renderCards();
 		});
 		es.addEventListener("message", e => add(JSON.parse(e.data)));
-		es.addEventListener("notice", e => toast(escapeHtml(JSON.parse(e.data).text), 9000));
+		const shortQuoted = t => String(t).replace(/“([^”]*)”/g, (_, q) => { const w = q.replace(/[|–—-]+/g, " ").trim().split(/\s+/).filter(Boolean); return "“" + w.slice(0, 4).join(" ") + (w.length > 4 ? "…" : "") + "”"; });
+		es.addEventListener("notice", e => toast(escapeHtml(shortQuoted(JSON.parse(e.data).text)), 9000));
 		es.addEventListener("shopee-offer", e => {
 			const d = JSON.parse(e.data);
 			const t = el("div", "toast");

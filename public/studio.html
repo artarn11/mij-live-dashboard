@@ -372,7 +372,8 @@ body.dragging .stage video{pointer-events:none}
 	es.addEventListener("status", e => { const s = JSON.parse(e.data); const was = conns[s.id]?.state; conns[s.id] = s; if (was !== s.state) renderTabs(); renderStage(); if (s.platform === "tiktok") renderProducts(); });
 	es.addEventListener("removed", e => { delete conns[JSON.parse(e.data).id]; renderTabs(); renderStage(); });
 	es.addEventListener("message", e => addMessage(JSON.parse(e.data)));
-	es.addEventListener("notice", e => toast(JSON.parse(e.data).text, 9000));
+	const shortQuoted = t => String(t).replace(/“([^”]*)”/g, (_, q) => { const w = q.replace(/[|–—-]+/g, " ").trim().split(/\s+/).filter(Boolean); return "“" + w.slice(0, 4).join(" ") + (w.length > 4 ? "…" : "") + "”"; });
+	es.addEventListener("notice", e => toast(shortQuoted(JSON.parse(e.data).text), 9000));
 	es.addEventListener("pin", e => { const d = JSON.parse(e.data); expected = d.expected; loadProducts(); });
 	loadProducts();
 	setInterval(loadProducts, 15000);
