@@ -133,6 +133,17 @@ function tiktokPinCoverage() {
 	if (unnamed && missing.length === 1) ready.push(missing.pop());
 	return { live, ready, missing };
 }
+// Which live TikTok card an extension report belongs to. With one live account an unnamed
+// extension is that account; with several, it must say its account (popup field), or be the
+// only one left that no named extension covers.
+function tiktokConnFor(acc) {
+	const live = Object.values(conns).filter(c => c.platform === "tiktok" && c.state === "live");
+	if (acc) return live.find(c => normAcc(c.target || c.label) === acc) || null;
+	if (live.length === 1) return live[0];
+	const fresh = a => Date.now() - (tiktokExtByAccount[a] || 0) < 90000;
+	const left = live.filter(c => !fresh(normAcc(c.target || c.label)));
+	return left.length === 1 ? left[0] : null;
+}
 const tiktokExtActive = () => Date.now() - tiktokExtSeen < 90000; // last product pinned from the dashboard (TikTok host must pin the same one)
 const sessions = {}; // conn id -> session
 const endTimers = {}; // conn id -> pending "live ended" timer
@@ -527,9 +538,10 @@ const server = http.createServer(async (req, res) => {
 		};
 		const st = body.stats && typeof body.stats === "object" ? body.stats : null;
 		const ttm = st ? { gmv: num(st.gmv), sold: num(st.sold), clicks: num(st.clicks), ccu: num(st.viewers), ctr: s(st.ctr).slice(0, 12), avgWatch: s(st.avgWatch).slice(0, 12), source: "tiktok" } : null;
-		for (const id of Object.keys(conns)) {
-			const c = conns[id];
-			if (c.platform !== "tiktok" || c.state !== "live") continue;
+		const acc = normAcc(body.account);
+		tiktokExtByAccount[acc] = Date.now();
+		for (const c of [tiktokConnFor(acc)].filter(Boolean)) {
+			const id = c.id;
 			const samePin = (c.pinned?.title || "") === (it?.title || "");
 			const patch = {};
 			if (!samePin) patch.pinned = it ? it : null;

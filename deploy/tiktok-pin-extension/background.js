@@ -2,8 +2,9 @@
 const DEFAULT_URL = "https://live.moncerindonesiajaya.com";
 
 async function settings() {
-	const s = await chrome.storage.local.get({ url: DEFAULT_URL, key: "" });
-	return { url: String(s.url || DEFAULT_URL).replace(/\/$/, ""), key: s.key, account: "" };
+	const s = await chrome.storage.local.get({ url: DEFAULT_URL, key: "", account: "" });
+	const a = String(s.account || "").trim().replace(/^@?/, "@");
+	return { url: String(s.url || DEFAULT_URL).replace(/\/$/, ""), key: s.key, account: a === "@" ? "" : a };
 }
 async function note(status) { await chrome.storage.local.set({ status: { ...status, at: Date.now() } }); }
 
@@ -49,7 +50,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 			}
 		}
 		if (msg.type === "pinned") {
-			try { await fetch(`${url}/api/tiktok/pinned`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ item: msg.item, count: msg.count, stats: msg.stats }) }); } catch {}
+			try { await fetch(`${url}/api/tiktok/pinned`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ item: msg.item, count: msg.count, stats: msg.stats, account }) }); } catch {}
 			return reply({ ok: true });
 		}
 		if (msg.type === "result") {

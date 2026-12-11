@@ -241,7 +241,7 @@ body.dragging .stage video{pointer-events:none}
 			const p = c.pinned, want = [expected.tiktok, expected.name].filter(Boolean).map(norm);
 			const got = p ? norm(p.title) : "";
 			const ok = !!(p && p.at >= expected.at - 120000 && got && want.some(w => w && (w.startsWith(got.slice(0, 40)) || got.startsWith(w.slice(0, 40)))));
-			return { label: c.label || "TikTok", ok, secs: Math.round((Date.now() - expected.at) / 1000) };
+			return { label: c.label || "TikTok", multi: tt.length > 1, ok, secs: Math.round((Date.now() - expected.at) / 1000) };
 		});
 	}
 
@@ -265,7 +265,7 @@ body.dragging .stage video{pointer-events:none}
 		if (isPinned) {
 			f.appendChild(el("span", "badge pin", "📌 Pinned"));
 			f.appendChild(el("span", "badge ok", "Shopee ✓"));
-			(tiktokState() || []).forEach(t => f.appendChild(el("span", "badge " + (t.ok ? "ok" : t.secs > 60 ? "no" : "wait"), `TikTok ${t.ok ? "✓" : "⏳ " + t.secs + " dtk"}`)));
+			(tiktokState() || []).forEach(t => f.appendChild(el("span", "badge " + (t.ok ? "ok" : t.secs > 60 ? "no" : "wait"), `${t.multi ? t.label : "TikTok"} ${t.ok ? "✓" : "⏳ " + t.secs + " dtk"}`)));
 		}
 		if (f.children.length) info.appendChild(f);
 		row.appendChild(info);
@@ -359,7 +359,7 @@ body.dragging .stage video{pointer-events:none}
 			card.append(im, info, el("span", "src", it.src));
 			st.appendChild(card);
 		} else if (c.platform === "tiktok") {
-			st.appendChild(el("div", "nopin", "Belum ada data produk ter-pin. Pastikan ekstensi TikTok Pin versi 1.9 aktif di PC live dan LIVE Manager terbuka."));
+			st.appendChild(el("div", "nopin", "Belum ada data produk ter-pin dari akun ini. Pastikan ekstensi TikTok Pin (versi terbaru) aktif di PC live akun ini dan LIVE Manager terbuka. Live 2 akun: kolom Akun TikTok di ekstensi wajib diisi."));
 		}
 		renderTiles();
 	}
@@ -379,8 +379,10 @@ body.dragging .stage video{pointer-events:none}
 	// ---- analytics + activity
 	function renderTiles() {
 		const shp = Object.values(conns).find(c => c.platform === "shopee" && c.state === "live");
-		const tt = Object.values(conns).find(c => c.platform === "tiktok" && c.state === "live" && c.ttMetrics);
-		const m = shp?.preview?.metrics || {}, t = tt?.ttMetrics || {};
+		// Every live TikTok account (each LIVE Manager reports its own numbers) added together.
+		const tts = Object.values(conns).filter(c => c.platform === "tiktok" && c.state === "live" && c.ttMetrics).map(c => c.ttMetrics);
+		const add = k => tts.some(x => x[k] != null) ? tts.reduce((a, x) => a + (Number(x[k]) || 0), 0) : null;
+		const m = shp?.preview?.metrics || {}, t = { gmv: add("gmv"), sold: add("sold"), clicks: add("clicks") };
 		const sum = (a, b) => a == null && b == null ? null : (Number(a) || 0) + (Number(b) || 0);
 		// Share per platform as a percentage, only when both have numbers.
 		const share = (a, b) => { a = Number(a) || 0; b = Number(b) || 0; if (!a || !b) return ""; const p = Math.round(a / (a + b) * 100); return `Shopee ${p}% · TikTok ${100 - p}%`; };
