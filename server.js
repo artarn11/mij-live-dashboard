@@ -5,6 +5,7 @@ import { startTikTok } from "./lib/tiktok.js";
 import { startFacebook, facebookStatus, saveFacebookToken, fbLoginUrl, exchangeFbCode, pickFbPage, facebookLiveId, commentOnLive, facebookPageName, forgetFacebook } from "./lib/facebook.js";
 import { getLiveItems, getShownItem, pinItem, unpinItem, parseSession, resolveSessionTarget, sessionCheck } from "./lib/shopee.js";
 import * as tts from "./lib/tiktokshop.js";
+import * as shopeeShop from "./lib/shopee-shop.js";
 import { startShopee, authUrl as shopeeAuthUrl, exchangeCode as shopeeExchange, isAuthorized as shopeeAuthorized } from "./lib/shopee.js";
 import { buildReport, productMentions } from "./lib/report.js";
 import { notify, escTg, telegramReady, createHealthWatch } from "./lib/notify.js";
@@ -616,6 +617,27 @@ const server = http.createServer(async (req, res) => {
 		try { const r = await tts.exchangeCode(url.toString()); return redirect(res, "/?tts=" + encodeURIComponent(r.seller || "ok")); }
 		catch (e) { return redirect(res, "/?ttserr=" + encodeURIComponent(String(e.message).slice(0, 200))); }
 	}
+	// ---------- Shopee product catalogue (2nd app, shop authorization) ----------
+	if (req.method === "GET" && url.pathname === "/api/shopee/shop-auth") {
+		try { return redirect(res, shopeeShop.authUrl(PUBLIC_URL + "/api/shopee/shop-callback")); }
+		catch (e) { return json(res, 400, { error: e.message }); }
+	}
+	if (req.method === "GET" && url.pathname === "/api/shopee/shop-callback") {
+		try { const r = await shopeeShop.exchangeCode(url.searchParams.get("code"), url.searchParams.get("shop_id")); return redirect(res, "/studio.html?shopeeShop=" + r.shop_id); }
+		catch (e) { return redirect(res, "/studio.html?shopeeShopErr=" + encodeURIComponent(String(e.message).slice(0, 200))); }
+	}
+	if (req.method === "GET" && url.pathname === "/api/shopee/catalog") {
+		if (!shopeeShop.isConfigured()) return json(res, 400, { error: "SHOPEE_SHOP_PARTNER_ID / KEY belum diisi" });
+		try {
+			const items = await shopeeShop.catalog(!!url.searchParams.get("refresh"));
+			const words = String(url.searchParams.get("q") || "").toLowerCase().split(/\s+/).filter(Boolean);
+			const hit = x => { const t = (x.name + " " + x.sku + " " + x.models.join(" ")).toLowerCase(); return words.every(w => t.includes(w)); };
+			const shop = shopeeShop.shopId();
+			const list = (words.length ? items.filter(hit) : items).map(x => ({ ...x, link: `https://shopee.co.id/product/${shop}/${x.id}` }));
+			return json(res, 200, { shop_id: shop, total: items.length, count: list.length, items: list.slice(0, 500) });
+		} catch (e) { return json(res, 500, { error: e.message }); }
+	}
+
 	if (req.method === "GET" && url.pathname === "/api/shopee/callback") {
 		try { await shopeeExchange(url.toString()); return redirect(res, "/?shp=ok"); }
 		catch (e) { return redirect(res, "/?shperr=" + encodeURIComponent(String(e.message).slice(0, 200))); }
