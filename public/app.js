@@ -700,10 +700,41 @@
 
 	// ---------- live preview window ----------
 	var previewOpen = false;
+	// Carousel: one live at a time in the middle; only that one streams video.
+	var pvActive = localStorage.getItem("pvActive") || "";
+	const pvLiveIds = () => state.order.filter(id => state.conns[id]?.state === "live" && state.conns[id]?.preview && cards[id]);
+	function pvActiveId() { const ids = pvLiveIds(); return ids.includes(pvActive) ? pvActive : ids[0] || ""; }
+	function pvShow(id) {
+		if (!id || id === pvActiveId()) return;
+		pvActive = id; localStorage.setItem("pvActive", id);
+		state.order.forEach(k => { if (cards[k]) { cards[k].pvKey = null; renderPreview(k); } });
+	}
+	function pvStep(d) { const ids = pvLiveIds(); if (ids.length < 2) return; const i = ids.indexOf(pvActiveId()); pvShow(ids[(i + d + ids.length) % ids.length]); }
+	function pvSyncNav() {
+		const ids = pvLiveIds(), act = pvActiveId(), nav = $("pvNav");
+		const sig = ids.join("|") + "#" + act + "#" + ids.map(id => state.conns[id].label || "").join("|");
+		if (nav.dataset.sig !== sig) {
+			nav.dataset.sig = sig;
+			nav.replaceChildren(...(ids.length > 1 ? ids.map(id => {
+				const s = state.conns[id], b = el("button", id === act ? "on" : "");
+				b.type = "button";
+				const ic = el("img"); ic.src = PLATFORMS[s.platform].icon; ic.alt = "";
+				b.append(ic, el("span", null, s.label || PLATFORMS[s.platform].label));
+				b.onclick = () => pvShow(id);
+				return b;
+			}) : []));
+		}
+		$("pvPrev").hidden = $("pvNext").hidden = ids.length < 2;
+		Object.keys(cards).forEach(id => cards[id].pvTile.classList.toggle("pv-off", id !== act));
+	}
+	$("pvPrev").addEventListener("click", () => pvStep(-1));
+	$("pvNext").addEventListener("click", () => pvStep(1));
+	document.addEventListener("keydown", e => { if (!previewOpen || /input|textarea|select/i.test(e.target.tagName)) return; if (e.key === "ArrowLeft") pvStep(-1); if (e.key === "ArrowRight") pvStep(1); });
 	function updatePreviewCount() {
 		const n = state.order.filter(id => state.conns[id]?.state === "live" && state.conns[id]?.preview).length;
 		$("previewCount").textContent = n ? String(n) : "";
 		$("pvEmpty").hidden = n > 0;
+		pvSyncNav();
 	}
 	function setPreviewOpen(open) {
 		previewOpen = open;
@@ -728,7 +759,7 @@
 		if (!s || !c) return;
 		const p = s.state === "live" && s.preview ? s.preview : null;
 		// Videos only play while the Preview window is open (saves bandwidth on the live PC).
-		const hidden = !previewOpen;
+		const hidden = !previewOpen || id !== pvActiveId();
 		c.pvBtn.style.display = "none";
 		c.pvTile.hidden = !p;
 		c.pvName.textContent = s.label || PLATFORMS[s.platform].label;
@@ -832,7 +863,7 @@
 	function cartFor(s) {
 		if (s.platform === "tiktok") {
 			const p = s.pinned;
-			return { count: s.cartCount || null, item: p ? { title: p.title, price: p.price, image: p.image } : null };
+			return { count: s.cartCount || null, item: p ? { title: p.title, price: p.price, original: p.original, promo: p.promo, no: p.no, image: p.image } : null };
 		}
 		if (s.platform === "shopee") {
 			const it = prod.shown;
@@ -857,10 +888,10 @@
 		card.appendChild(ph);
 		const info = el("div", "pv-pinfo");
 		info.appendChild(el("div", "pv-ptitle", d.item.title));
-		const num = v => /^\d+(\.\d+)?$/.test(String(v ?? "")) ? Number(v) : null;
+		const num = v => { const t = String(v ?? "").replace(/^rp\s?/i, ""); return /^\d+(\.\d+)?$/.test(t) && !/^rp/i.test(String(v)) ? Number(t) : /^[\d.]+$/.test(t) ? Number(t.replace(/\./g, "")) : null; };
 		const pv = num(d.item.price), ov = num(d.item.original);
 		const off = pv && ov && ov > pv ? Math.round((1 - pv / ov) * 100) : 0;
-		info.appendChild(el("span", "pv-tag", off ? `LIVE only ${off}% off` : "📌 Sedang di-pin"));
+		info.appendChild(el("span", "pv-tag", d.item.promo || (off ? `LIVE only ${off}% off` : "📌 Sedang di-pin")));
 		const pr = el("div", "pv-price");
 		const price = d.item.price === "" || d.item.price == null ? "" : pv != null ? fmtRp(pv) : String(d.item.price);
 		if (price) pr.appendChild(el("b", null, price));

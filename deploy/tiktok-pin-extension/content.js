@@ -192,6 +192,7 @@
 			} }).catch(() => {});
 		}
 		if (!rows.length) return; // only tabs that show a product list take part
+		reportPinned(rows);
 		busy = true;
 		try {
 			// The first seconds after opening the page only record the current command: a refresh never re-pins.
@@ -203,6 +204,28 @@
 		} catch {} finally { busy = false; }
 	}
 	setInterval(tick, 1000);
+
+	// What is pinned right now, read from LIVE Manager itself (= what viewers see): sent when it changes.
+	let pinnedSig = "", pinnedAt = 0;
+	function reportPinned(rows) {
+		const r = rows.find(x => x.pinned);
+		const lines = r ? String(r.row.innerText || "").split("\n").map(l => l.trim()).filter(Boolean) : [];
+		const img = r ? [...r.row.querySelectorAll("img")].map(i => i.currentSrc || i.src).find(u => /^https:\/\//.test(u) && !/avatar|icon/i.test(u)) || "" : "";
+		const m = (document.body.innerText || "").match(/(?:Buy now|Beli sekarang|Beli Sekarang)\s*\((\d+)\s*\/\s*\d+\)/);
+		const item = r ? {
+			title: r.title,
+			price: lines.find(l => /^rp\s?[\d.,]+$/i.test(l)) || "",
+			original: lines.filter(l => /^rp\s?[\d.,]+$/i.test(l))[1] || "",
+			promo: lines.find(l => /%\s*(off|diskon)/i.test(l)) || "",
+			no: (lines.find(l => /^\d{1,3}$/.test(l)) || (r.row.querySelector("input")?.value || "")).slice(0, 4),
+			image: img
+		} : null;
+		const payload = { item, count: m ? Number(m[1]) : null };
+		const sig = JSON.stringify(payload);
+		if (sig === pinnedSig && Date.now() - pinnedAt < 30000) return;
+		pinnedSig = sig; pinnedAt = Date.now();
+		chrome.runtime.sendMessage({ type: "pinned", ...payload }).catch(() => {});
+	}
 
 	// For testing on any page: window.postMessage({ mijTestPin: "nama produk" }, "*")
 	window.addEventListener("message", async e => { if (e.data?.mijTestPin) console.log("[MIJ pin]", await pin({ name: e.data.mijTestPin, target: e.data.mijTestPin })); });

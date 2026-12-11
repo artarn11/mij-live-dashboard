@@ -48,6 +48,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 				return reply({ cmd: null });
 			}
 		}
+		if (msg.type === "pinned") {
+			try { await fetch(`${url}/api/tiktok/pinned`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ item: msg.item, count: msg.count }) }); } catch {}
+			return reply({ ok: true });
+		}
 		if (msg.type === "result") {
 			await note({ ok: msg.ok, text: msg.ok ? `Pin: ${msg.matched}` : `Gagal pin: ${msg.error}` });
 			try {

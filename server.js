@@ -480,6 +480,27 @@ const server = http.createServer(async (req, res) => {
 		broadcast("tiktok-products", { count: n });
 		return json(res, 200, { ok: true, count: n });
 	}
+	// The extension reads LIVE Manager: which product is pinned right now (what viewers see) + cart size.
+	if (req.method === "POST" && url.pathname === "/api/tiktok/pinned") {
+		const key = (process.env.INGEST_KEY || "").trim();
+		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
+		let body;
+		try { body = await readBody(req); } catch { return json(res, 400, { error: "request tidak valid" }); }
+		const s = v => String(v ?? "").slice(0, 300);
+		const it = body.item && body.item.title ? { id: "lm:" + s(body.item.title), title: s(body.item.title), price: s(body.item.price), original: s(body.item.original), promo: s(body.item.promo).slice(0, 40), no: s(body.item.no).slice(0, 4), image: /^https:\/\//.test(body.item.image || "") ? s(body.item.image) : "", at: Date.now(), source: "manager" } : null;
+		const count = Number(body.count) || null;
+		for (const id of Object.keys(conns)) {
+			const c = conns[id];
+			if (c.platform !== "tiktok" || c.state !== "live") continue;
+			const samePin = (c.pinned?.title || "") === (it?.title || "");
+			const patch = {};
+			if (!samePin) patch.pinned = it ? it : null;
+			else if (it && c.pinned && !c.pinned.image && it.image) patch.pinned = { ...c.pinned, ...it, at: c.pinned.at };
+			if (count && count !== c.cartCount) patch.cartCount = count;
+			if (Object.keys(patch).length) setStatus(id, patch);
+		}
+		return json(res, 200, { ok: true });
+	}
 	if (url.pathname === "/api/tiktok/pin-next" || url.pathname === "/api/tiktok/pin-result") {
 		const key = (process.env.INGEST_KEY || "").trim();
 		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
