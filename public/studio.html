@@ -176,7 +176,7 @@ body.dragging .stage video{pointer-events:none}
 </div>
 <div class="rmodal" id="connModal" hidden><div class="rbox">
 	<h2>🔌 Koneksi live <button class="x" id="connClose" title="Tutup">×</button></h2>
-	<div class="sub" style="color:var(--muted);font-size:13px">TikTok: isi username. Shopee: tempel link / Session ID live (biasanya tersambung otomatis dari PC live). Facebook: kosongkan = live Page Paradise otomatis.</div>
+	<div class="sub" style="color:var(--muted);font-size:13px">TikTok: isi username. Shopee: otomatis dari helper Shopee di PC live. Facebook: kosongkan = live Page Paradise otomatis.</div>
 	<div id="connList" style="margin-top:12px"></div>
 	<div class="addrow"><button class="btn-unpin" id="addTikTok">+ Tambah akun TikTok</button></div>
 </div></div>
@@ -427,7 +427,8 @@ body.dragging .stage video{pointer-events:none}
 			const info = el("div"); info.append(el("div", "ct", (LABEL[c.platform] || c.platform) + (c.label && c.label !== LABEL[c.platform] ? " · " + c.label : "")), el("div", "cs" + (c.state === "live" ? " live" : c.state === "error" ? " err" : ""), (ST[c.state] || c.state || "") + (c.message ? " — " + c.message : "")));
 			const btns = el("div", "cb");
 			const inp = el("input"); inp.placeholder = PH[c.platform] || ""; inp.value = editing[id] ?? (c.target || ""); inp.oninput = () => editing[id] = inp.value;
-			const go = el("button", "btn-pin", on ? "Sambung ulang" : "Sambungkan");
+			const go = el("button", c.platform === "shopee" ? "btn-unpin" : "btn-pin", c.platform === "shopee" ? "Sambung manual" : on ? "Sambung ulang" : "Sambungkan");
+			if (c.platform === "shopee") info.appendChild(el("div", "cs", "Otomatis lewat helper Shopee di PC live — begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
 			go.onclick = () => { post("/api/connect", { id, target: inp.value.trim() }); delete editing[id]; };
 			inp.onkeydown = e => { if (e.key === "Enter") go.click(); };
 			btns.appendChild(go);
