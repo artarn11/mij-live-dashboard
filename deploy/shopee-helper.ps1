@@ -2,6 +2,9 @@
 # Mencari Session ID live yang sedang jalan di Shopee Live Studio lalu mengirimnya ke dashboard,
 # jadi kartu Shopee tersambung sendiri tanpa tempel link.
 #
+# Juga: kirim cuplikan jendela Shopee Live Studio tiap ~1,5 detik sebagai preview video
+# di dashboard (API Shopee tidak memberi video live). Matikan dengan -NoPreview.
+#
 # Sumber yang dicek tiap 10 detik:
 #   1. File log/cache Shopee Live Studio yang baru berubah (folder AppData yang namanya mengandung "shopee")
 #   2. Clipboard PC: kalau ada link live Shopee yang di-copy
@@ -18,7 +21,8 @@ param(
 	[switch]$Install,          # pasang sekali: jalan sendiri tiap Windows login (tanpa admin)
 	[switch]$Uninstall,
 	[string]$Dashboard = "https://live.moncerindonesiajaya.com",
-	[string]$Key = ""          # isi sama dengan INGEST_KEY di .env server
+	[string]$Key = "",         # isi sama dengan INGEST_KEY di .env server
+	[switch]$NoPreview         # jangan kirim cuplikan layar Live Studio
 )
 
 $ErrorActionPreference = "SilentlyContinue"
@@ -92,6 +96,40 @@ function Find-SessionInClipboard {
 	return $null
 }
 
+
+# ---------- preview: screenshot of the Shopee Live Studio window ----------
+Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+using System; using System.Drawing; using System.Drawing.Imaging; using System.IO; using System.Runtime.InteropServices;
+public static class MijCap {
+	[StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+	[DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+	[DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+	[DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+	// PrintWindow with PW_RENDERFULLCONTENT also works when the window is behind other windows (not when minimized).
+	public static byte[] Grab(IntPtr h, int maxW, long quality) {
+		if (h == IntPtr.Zero || IsIconic(h)) return null;
+		RECT r; if (!GetWindowRect(h, out r)) return null;
+		int w = r.R - r.L, hh = r.B - r.T; if (w < 200 || hh < 150) return null;
+		using (var bmp = new Bitmap(w, hh)) {
+			using (var g = Graphics.FromImage(bmp)) { var dc = g.GetHdc(); bool ok = PrintWindow(h, dc, 2); g.ReleaseHdc(dc); if (!ok) return null; }
+			double s = Math.Min(1.0, (double)maxW / w);
+			using (var small = new Bitmap(bmp, Math.Max(1, (int)(w * s)), Math.Max(1, (int)(hh * s))))
+			using (var ms = new MemoryStream()) {
+				var enc = Array.Find(ImageCodecInfo.GetImageEncoders(), e => e.MimeType == "image/jpeg");
+				var p = new EncoderParameters(1); p.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, quality);
+				small.Save(ms, enc, p); return ms.ToArray();
+			}
+		}
+	}
+}
+"@ -ErrorAction SilentlyContinue
+
+# The Shopee Live Studio main window (biggest visible window of a process with "shopee" in its name or title).
+function Get-LiveStudioWindow {
+	Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and ($_.ProcessName -match '(?i)shopee' -or $_.MainWindowTitle -match '(?i)shopee.*(live|studio)|live.*studio') } |
+		Sort-Object WorkingSet64 -Descending | Select-Object -First 1
+}
+
 $Home2 = Join-Path $env:LOCALAPPDATA "MIJ"
 $Installed = Join-Path $Home2 "shopee-helper.ps1"
 $LogFile = Join-Path $Home2 "shopee-helper.log"
@@ -114,7 +152,7 @@ if ($Install) {
 	if (-not $Key) { Write-Host "Isi -Key dengan INGEST_KEY dari .env server." -ForegroundColor Red; exit 1 }
 	New-Item -ItemType Directory -Force -Path $Home2 | Out-Null
 	if ($PSCommandPath -ne $Installed) { Copy-Item $PSCommandPath $Installed -Force }
-	$args2 = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Installed`" -Dashboard `"$Dashboard`" -Key `"$Key`""
+	$args2 = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$Installed`" -Dashboard `"$Dashboard`" -Key `"$Key`"" + $(if ($NoPreview) { " -NoPreview" } else { "" })
 	$ws = New-Object -ComObject WScript.Shell
 	$lnk = $ws.CreateShortcut($Shortcut)
 	$lnk.TargetPath = "powershell.exe"
@@ -142,6 +180,9 @@ if ($Scan) {
 				Write-Host ("  {0:HH:mm}  {1}{2}" -f $_.LastWriteTime, $_.FullName, $hit)
 			}
 	}
+	$w = Get-LiveStudioWindow
+	Write-Host "`nJendela Live Studio untuk preview: " -NoNewline -ForegroundColor Cyan
+	if ($w) { $img = [MijCap]::Grab($w.MainWindowHandle, 720, 60); Write-Host ("{0} - `"{1}`" ({2})" -f $w.ProcessName, $w.MainWindowTitle, $(if ($img) { "cuplikan OK, $([int]($img.Length/1024)) KB" } else { "cuplikan GAGAL - jangan di-minimize" })) -ForegroundColor Green } else { Write-Host "tidak ketemu (buka Shopee Live Studio dulu)" -ForegroundColor Yellow }
 	Write-Host "`nNomor sesi yang ditemukan (terbaru dulu): $((Find-SessionCandidates 180) -join ', ')" -ForegroundColor Cyan
 	$r = Find-SessionInFiles 180
 	Write-Host "`nHasil: " -NoNewline -ForegroundColor Cyan
@@ -156,7 +197,19 @@ function Log([string]$t) { Write-Host $t; Add-Content -Path $LogFile -Value $t }
 Log ("{0:yyyy-MM-dd HH:mm:ss}  Helper Shopee jalan, mengirim ke {1}" -f (Get-Date), $Dashboard)
 $lastSent = [datetime]::MinValue
 $connected = ""
+$nextCheck = [datetime]::MinValue
+$frameFails = 0
 while ($true) {
+	if (-not $NoPreview) {
+		$w = Get-LiveStudioWindow
+		$img = if ($w) { [MijCap]::Grab($w.MainWindowHandle, 720, 60) } else { $null }
+		if ($img) {
+			try { Invoke-WebRequest -UseBasicParsing -Method Post -Uri "$Dashboard/api/shopee/frame" -Headers @{ "X-Ingest-Key" = $Key } -ContentType "image/jpeg" -Body $img -TimeoutSec 10 | Out-Null; $frameFails = 0 }
+			catch { $frameFails++; if ($frameFails -eq 5) { Log ("{0:yyyy-MM-dd HH:mm:ss}  preview gagal dikirim: {1}" -f (Get-Date), $_.Exception.Message) } }
+		}
+	}
+	if ((Get-Date) -lt $nextCheck) { Start-Sleep -Milliseconds 1500; continue }
+	$nextCheck = (Get-Date).AddSeconds(10)
 	$r = Find-SessionInClipboard
 	$body = $null; $sig = ""
 	if ($r) {
@@ -180,5 +233,5 @@ while ($true) {
 			Log ("{0:yyyy-MM-dd HH:mm:ss}  belum ada sesi live yang cocok ({1})" -f (Get-Date), ($sig.Substring(0, [Math]::Min(80, $sig.Length))))
 		}
 	}
-	Start-Sleep -Seconds 10
+	Start-Sleep -Milliseconds 1500
 }

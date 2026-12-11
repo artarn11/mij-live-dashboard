@@ -69,6 +69,8 @@ body.dragging .stage video{pointer-events:none}
 .stage .arrow.l{left:10px}.stage .arrow.r{right:10px}
 .shp-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(18px) brightness(.45);transform:scale(1.15)}
 .shp-cover{position:relative;height:100%;max-width:100%;object-fit:contain}
+.shp-live{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1}
+.shp-live[hidden]{display:none}
 .shp-stats{position:absolute;left:12px;right:12px;top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;z-index:2}
 .shp-open{position:absolute;right:12px;top:10px;z-index:3;background:var(--orange);color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px}
 .shp-stats div{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);border-radius:8px;padding:7px 10px;color:#fff}
@@ -331,6 +333,8 @@ body.dragging .stage video{pointer-events:none}
 					const bg = el("div", "shp-bg"); bg.style.backgroundImage = `url("${p.src}")`; st.appendChild(bg);
 					const im = el("img", "shp-cover"); im.src = p.src; im.alt = ""; im.referrerPolicy = "no-referrer"; st.appendChild(im);
 				} else st.appendChild(el("div", "msg", "Video live Shopee tidak tersedia dari API Shopee — yang tampil cover & angka live."));
+				const lv = el("img", "shp-live"); lv.id = "shpLive"; lv.alt = ""; lv.hidden = true; st.appendChild(lv);
+				if (Date.now() - lastFrameAt < 20000) showFrame(lastFrameAt);
 				st.appendChild(el("div", "shp-stats"));
 				if (p?.link) { const a = el("a", "shp-open", "Buka di Shopee ↗"); a.href = p.link; a.target = "_blank"; a.rel = "noopener"; st.appendChild(a); }
 			} else st.appendChild(el("div", "msg", "Video live ini tidak bisa diputar di sini."));
@@ -359,6 +363,18 @@ body.dragging .stage video{pointer-events:none}
 		}
 		renderTiles();
 	}
+
+	// ---- Shopee "video": screenshots of Shopee Live Studio sent by the helper on the live PC
+	let lastFrameAt = 0, frameBusy = false;
+	function showFrame(at) {
+		const img = $("shpLive"); if (!img || frameBusy) return;
+		frameBusy = true;
+		const pre = new Image();
+		pre.onload = () => { img.src = pre.src; img.hidden = false; frameBusy = false; };
+		pre.onerror = () => { frameBusy = false; };
+		pre.src = "/api/shopee/frame.jpg?t=" + at;
+	}
+	setInterval(() => { const img = $("shpLive"); if (img && !img.hidden && Date.now() - lastFrameAt > 20000) img.hidden = true; }, 5000);
 
 	// ---- analytics + activity
 	function renderTiles() {
@@ -481,6 +497,7 @@ body.dragging .stage video{pointer-events:none}
 	const shortQuoted = t => String(t).replace(/“([^”]*)”/g, (_, q) => { const w = q.replace(/[|–—-]+/g, " ").trim().split(/\s+/).filter(Boolean); return "“" + w.slice(0, 4).join(" ") + (w.length > 4 ? "…" : "") + "”"; });
 	es.addEventListener("notice", e => toast(shortQuoted(JSON.parse(e.data).text), 9000));
 	es.addEventListener("report", e => { const r = JSON.parse(e.data); toast(`📄 Laporan ${r.label} tersimpan (${r.comments} komentar) — buka di Laporan & Export.`, 15000); if (!$("repModal").hidden) loadReps(); });
+	es.addEventListener("shopee-frame", e => { lastFrameAt = JSON.parse(e.data).at; showFrame(lastFrameAt); });
 	es.addEventListener("pin", e => { const d = JSON.parse(e.data); expected = d.expected; loadProducts(); });
 	loadProducts();
 	setInterval(loadProducts, 15000);

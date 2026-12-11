@@ -57,6 +57,7 @@ function addConn(platform, id, target = "") {
 	return conns[id];
 }
 
+let shopeeFrame = null; // latest Shopee Live Studio screenshot from the live PC
 let resume = [];
 try {
 	const saved = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
@@ -477,6 +478,24 @@ const server = http.createServer(async (req, res) => {
 		return res.end(fs.readFileSync(path.resolve("deploy" + url.pathname)));
 	}
 
+	// ---------- Shopee video preview: the helper on the live PC sends a JPEG of the
+	// Shopee Live Studio window every ~1.5 s (Shopee's API gives no playable stream).
+	if (req.method === "POST" && url.pathname === "/api/shopee/frame") {
+		const key = (process.env.INGEST_KEY || "").trim();
+		if (!key || String(req.headers["x-ingest-key"] || "") !== key) return json(res, 401, { error: "kunci salah" });
+		const chunks = []; let size = 0, tooBig = false;
+		req.on("data", c => { size += c.length; if (size > 900000) { tooBig = true; req.destroy(); } else chunks.push(c); });
+		req.on("end", () => {
+			if (tooBig) return;
+			const buf = Buffer.concat(chunks);
+			if (buf.length < 500 || buf[0] !== 0xff || buf[1] !== 0xd8) return json(res, 400, { error: "bukan JPEG" });
+			shopeeFrame = { buf, at: Date.now() };
+			broadcast("shopee-frame", { at: shopeeFrame.at });
+			json(res, 200, { ok: true });
+		});
+		return;
+	}
+
 	// ---------- TikTok pin extension (Chrome on the live PC), key = INGEST_KEY ----------
 	if (req.method === "POST" && url.pathname === "/api/tiktok/products") {
 		const key = (process.env.INGEST_KEY || "").trim();
@@ -616,6 +635,12 @@ const server = http.createServer(async (req, res) => {
 		const shopee = knownProducts().filter(x => x.id != null);
 		const tt = tiktokProducts();
 		return json(res, 200, { shopee, tiktok: tt.titles, tiktokAt: tt.at, tiktokAccounts: Object.fromEntries(Object.entries(tt.accounts || {}).map(([k, v]) => [k || "(akun belum diisi)", { titles: v.titles, at: v.at }])), pairs: pairAll(shopee, tt.titles) });
+	}
+
+	if (req.method === "GET" && url.pathname === "/api/shopee/frame.jpg") {
+		if (!shopeeFrame || Date.now() - shopeeFrame.at > 30000) { res.writeHead(404, { "Cache-Control": "no-store" }); return res.end(); }
+		res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Frame-At": String(shopeeFrame.at) });
+		return res.end(shopeeFrame.buf);
 	}
 
 	if (req.method === "GET" && url.pathname === "/api/reports") {
