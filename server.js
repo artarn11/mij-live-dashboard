@@ -608,7 +608,8 @@ const server = http.createServer(async (req, res) => {
 					var fb = null;
 					if (process.env.FB_PIN_COMMENT !== "0" && facebookLiveId()) {
 						fb = await commentOnLive(fbPinText(it)).then(() => ({ ok: true }), e => ({ error: e.message }));
-					}
+						console.log(`  [facebook-pin] #${it.no}: ${fb.ok ? "Page komentar link produk" : "GAGAL " + fb.error}`);
+					} else fb = { offline: true };
 				}
 				shownCache.at = 0;
 				broadcast("pin", { expected: expectedPin, tiktok: tiktokPinCmd });
