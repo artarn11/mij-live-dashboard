@@ -703,7 +703,11 @@ const server = http.createServer(async (req, res) => {
 					// Shopee sometimes refuses API pins mid-live (error 7905001 ErrorMsgShowItem). Don't let that block TikTok/Facebook.
 					var shopeeErr = null;
 					try { await pinItem(sessionId, it.id, it.shopId); }
-					catch (e) { shopeeErr = /7905001|ErrorMsgShowItem|internal/i.test(e.message) ? "Shopee menolak pin dari dashboard — pin manual di Shopee Live Studio" : "Shopee: " + e.message; console.log(`  [shopee-pin] #${it.no} GAGAL ${e.message}`); }
+					catch (e) {
+						// Shopee sometimes applies the pin but still answers 7905001 — check what is actually shown.
+						const shownNow = await new Promise(r => setTimeout(r, 800)).then(() => getShownItem(sessionId)).catch(() => null);
+						if (shownNow && String(shownNow.id) === String(it.id)) { console.log(`  [shopee-pin] #${it.no} OK (Shopee balas ${e.message.slice(0, 40)}, tapi produk tampil)`); }
+						else { shopeeErr = /7905001|ErrorMsgShowItem|internal/i.test(e.message) ? "Shopee menolak pin dari dashboard — pin manual di Shopee Live Studio" : "Shopee: " + e.message; console.log(`  [shopee-pin] #${it.no} GAGAL ${e.message}`); } }
 					expectedPin = shopeeErr ? null : { id: it.id, no: it.no, name: it.name, at: Date.now() };
 					if (!expectedPin) expectedPin = { id: it.id, no: it.no, name: it.name, at: Date.now(), shopeeFailed: true };
 					const tt = tiktokTargetFor(it, knownProducts());
