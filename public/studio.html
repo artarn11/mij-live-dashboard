@@ -106,7 +106,6 @@ button{font:inherit;cursor:pointer}
 <body>
 <div class="top">
 	<b>Studio Live MIJ</b>
-	<div class="kpis"><div><b id="kGmv">–</b>GMV Shopee</div><div><b id="kView">–</b>penonton</div><div><b id="kCom">0</b>komentar</div><div><b id="kQ">0</b>pertanyaan</div></div>
 	<span class="sp"></span>
 	<a href="/?classic=1">Tampilan lama (gelap)</a>
 </div>
@@ -280,9 +279,7 @@ button{font:inherit;cursor:pointer}
 		const shp = Object.values(conns).find(c => c.platform === "shopee" && c.state === "live");
 		const m = shp?.preview?.metrics || {};
 		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
-		$("kGmv").textContent = fmtRp(m.gmv); $("kView").textContent = fmtNum(view); $("kCom").textContent = fmtNum(nCom); $("kQ").textContent = fmtNum(nQ);
 		const tiles = [[fmtRp(m.gmv), "GMV Shopee"], [fmtNum(m.orders), "Pesanan Shopee"], [fmtNum(view), "Penonton (semua)"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"], [fmtNum(m.atc), "Masuk keranjang"]];
-		Object.values(conns).filter(c => c.state === "live").forEach(c => tiles.push([fmtNum(c.viewers), "Penonton " + (c.label || LABEL[c.platform])]));
 		$("tiles").replaceChildren(...tiles.slice(0, 9).map(([v, l]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); return d; }));
 	}
 	const avatar = m => { const a = el("div", "av"); if (m.avatar) { const i = el("img"); i.src = m.avatar; i.referrerPolicy = "no-referrer"; a.appendChild(i); } else a.textContent = (m.name || "?").slice(0, 1).toUpperCase(); return a; };
