@@ -736,7 +736,7 @@
 		updatePreviewCount();
 		// Live numbers (Shopee stats) change often: update them in place instead of rebuilding the preview.
 		const key = p && !hidden ? JSON.stringify({ ...p, metrics: undefined, metricsAt: undefined }) : "";
-		if (key === c.pvKey) { if (p?.type === "stats" && c.pvStats) fillStats(c.pvStats, p); return; }
+		if (key === c.pvKey) { if (p?.type === "stats" && c.pvStats) fillStats(c.pvStats, p); fillCart(c, s); return; }
 		c.pvKey = key;
 		stopPreview(c);
 		c.pvViewers = null; c.pvStats = null;
@@ -758,7 +758,9 @@
 				a.href = p.link; a.target = "_blank"; a.rel = "noopener";
 				bot.appendChild(a);
 			}
-			c.pv.append(top, bot);
+			c.pvCart = el("div", "pv-cart" + (s.platform === "shopee" ? " shp" : ""));
+			c.pv.append(top, c.pvCart, bot);
+			fillCart(c, s);
 		};
 		const sound = v => {
 			const snd = el("button", "pv-pill", "🔇 Suara");
@@ -824,6 +826,45 @@
 			c.pv.appendChild(el("div", "pv-msg", s.platform === "shopee" ? "Shopee Live tidak bisa ditonton di luar aplikasi Shopee." : "Preview video tidak tersedia untuk live ini."));
 			link();
 		}
+	}
+
+	// Keranjang kuning like the viewer sees it: bag with item count + the pinned product card.
+	function cartFor(s) {
+		if (s.platform === "tiktok") {
+			const p = s.pinned;
+			return { count: s.cartCount || null, item: p ? { title: p.title, price: p.price, image: p.image } : null };
+		}
+		if (s.platform === "shopee") {
+			const it = prod.shown;
+			return { count: prod.items.length || null, item: it ? { title: it.name, price: it.price, original: it.original, image: it.image, no: it.no } : null };
+		}
+		return null;
+	}
+	function fillCart(c, s) {
+		if (!c.pvCart) return;
+		const d = cartFor(s);
+		const sig = JSON.stringify(d);
+		if (c.pvCart.dataset.sig === sig) return;
+		c.pvCart.dataset.sig = sig;
+		c.pvCart.replaceChildren();
+		if (!d || (!d.count && !d.item)) return;
+		const bag = el("div", "pv-bag" + (s.platform === "shopee" ? " shp" : ""));
+		bag.appendChild(el("span", "pv-bag-ic", "🛍"));
+		if (d.count) bag.appendChild(el("b", null, String(d.count)));
+		c.pvCart.appendChild(bag);
+		if (!d.item) return;
+		const card = el("div", "pv-pcard");
+		if (d.item.image) { const im = el("img"); im.src = d.item.image; im.alt = ""; im.referrerPolicy = "no-referrer"; card.appendChild(im); }
+		const info = el("div", "pv-pinfo");
+		info.appendChild(el("div", "pv-ptitle", (d.item.no ? d.item.no + " · " : "") + d.item.title));
+		const pr = el("div", "pv-price");
+		const price = d.item.price === "" || d.item.price == null ? "" : /^\d+(\.\d+)?$/.test(String(d.item.price)) ? fmtRp(Number(d.item.price)) : String(d.item.price);
+		if (price) pr.appendChild(el("b", null, price));
+		if (d.item.original && Number(d.item.original) > Number(d.item.price)) pr.appendChild(el("s", null, fmtRp(Number(d.item.original))));
+		info.appendChild(pr);
+		card.appendChild(info);
+		card.appendChild(el("span", "pv-buy" + (s.platform === "shopee" ? " shp" : ""), "Beli"));
+		c.pvCart.appendChild(card);
 	}
 
 	const fmtNum = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("id-ID");
@@ -1214,6 +1255,7 @@
 		prod.shown = r.shown;
 		if (r.expected && (!prod.expected || r.expected.at !== prod.expected.at)) prod.expected = r.expected;
 		renderProducts();
+		Object.keys(cards).forEach(id => { if (state.conns[id]?.platform === "shopee") fillCart(cards[id], state.conns[id]); });
 	}
 
 	function tiktokPinState() {
