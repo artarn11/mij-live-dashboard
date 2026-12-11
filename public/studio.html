@@ -155,6 +155,8 @@ body.dragging .stage video{pointer-events:none}
 	const LABEL = { tiktok: "TikTok", shopee: "Shopee", facebook: "Facebook" };
 	const QRE = /\?|\b(harga|berapa|brp|ready|stok|stock|ongkir|cod|ukuran|size|warna|kapan|link|keranjang|promo|diskon|voucher|garansi|original|ori)\b/i;
 	const fmtRp = n => n == null || isNaN(n) ? "–" : "Rp" + Math.round(Number(n)).toLocaleString("id-ID");
+	// Short money: Rp1.9M, Rp250K, Rp1.2B (one decimal, rounded down).
+	const fmtRpShort = n => { if (n == null || isNaN(n)) return "–"; n = Number(n); const u = [[1e9, "B"], [1e6, "M"], [1e3, "K"]].find(([d]) => Math.abs(n) >= d); if (!u) return "Rp" + Math.round(n); const v = Math.floor(n / u[0] * 10) / 10; return "Rp" + (v % 1 ? v.toFixed(1) : String(v)) + u[1]; };
 	const fmtNum = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("id-ID");
 	const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 	const conns = {}; let products = [], shown = null, expected = null, filter = "all", active = localStorage.getItem("studioActive") || "";
@@ -299,7 +301,7 @@ body.dragging .stage video{pointer-events:none}
 		if (!c) return;
 		const vw = st.querySelector(".viewers"); if (vw) vw.textContent = "👁 " + fmtNum(c.viewers);
 		const ss = st.querySelector(".shp-stats");
-		if (ss) { const m = c.preview?.metrics || {}; ss.replaceChildren(...[[fmtRp(m.gmv), "Penjualan"], [fmtNum(m.orders), "Pesanan"], [fmtNum(m.ccu ?? c.viewers), "Penonton"]].map(([v, l]) => { const d = el("div"); d.append(el("b", null, v), el("span", null, l)); return d; })); }
+		if (ss) { const m = c.preview?.metrics || {}; ss.replaceChildren(...[[fmtRpShort(m.gmv), "Penjualan"], [fmtNum(m.orders), "Pesanan"], [fmtNum(m.ccu ?? c.viewers), "Penonton"]].map(([v, l]) => { const d = el("div"); d.append(el("b", null, v), el("span", null, l)); return d; })); }
 		st.querySelectorAll(".pcard,.nopin").forEach(x => x.remove());
 		const it = pinnedFor(c);
 		if (it) {
@@ -323,7 +325,7 @@ body.dragging .stage video{pointer-events:none}
 		const shp = Object.values(conns).find(c => c.platform === "shopee" && c.state === "live");
 		const m = shp?.preview?.metrics || {};
 		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
-		const tiles = [[fmtRp(m.gmv), "GMV Shopee"], [fmtNum(m.orders), "Pesanan"], [fmtNum(view), "Penonton"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"], [fmtNum(m.atc), "Masuk keranjang"]];
+		const tiles = [[fmtRpShort(m.gmv), "GMV Shopee"], [fmtNum(m.orders), "Pesanan"], [fmtNum(view), "Penonton"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"], [fmtNum(m.atc), "Masuk keranjang"]];
 		$("tiles").replaceChildren(...tiles.slice(0, 9).map(([v, l]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); return d; }));
 	}
 	const avatar = m => { const a = el("div", "av"); if (m.avatar) { const i = el("img"); i.src = m.avatar; i.referrerPolicy = "no-referrer"; a.appendChild(i); } else a.textContent = (m.name || "?").slice(0, 1).toUpperCase(); return a; };
