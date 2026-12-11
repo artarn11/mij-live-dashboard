@@ -347,15 +347,14 @@ body.dragging .stage video{pointer-events:none}
 		const tt = Object.values(conns).find(c => c.platform === "tiktok" && c.state === "live" && c.ttMetrics);
 		const m = shp?.preview?.metrics || {}, t = tt?.ttMetrics || {};
 		const sum = (a, b) => a == null && b == null ? null : (Number(a) || 0) + (Number(b) || 0);
-		const split = (a, b, f) => [a != null && "Shopee " + f(a), b != null && "TikTok " + f(b)].filter(Boolean).join(" · ");
 		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
 		const tiles = [
-			[fmtRpShort(sum(m.gmv, t.gmv)), "GMV", split(m.gmv, t.gmv, fmtRpShort)],
-			[fmtNum(sum(m.orders, t.sold)), "Pesanan / terjual", split(m.orders, t.sold, fmtNum)],
+			[fmtRpShort(sum(m.gmv, t.gmv)), "GMV"],
+			[fmtNum(sum(m.orders, t.sold)), "Pesanan"],
 			[fmtNum(view), "Penonton"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"],
-			[fmtNum(m.atc), "Masuk keranjang", m.atc != null ? "Shopee" : ""]
+			[fmtNum(m.atc), "Masuk keranjang"]
 		];
-		if (t.clicks != null) tiles.push([fmtNum(t.clicks), "Klik produk", "TikTok" + (t.ctr ? " · rasio " + t.ctr : "")]);
+		if (t.clicks != null) tiles.push([fmtNum(t.clicks), "Klik produk"]);
 		$("tiles").replaceChildren(...tiles.map(([v, l, n]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); if (n) d.appendChild(el("small", null, n)); return d; }));
 	}
 	const avatar = m => { const a = el("div", "av"); if (m.avatar) { const i = el("img"); i.src = m.avatar; i.referrerPolicy = "no-referrer"; a.appendChild(i); } else a.textContent = (m.name || "?").slice(0, 1).toUpperCase(); return a; };
