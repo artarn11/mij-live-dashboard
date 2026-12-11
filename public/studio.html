@@ -126,6 +126,18 @@ body.dragging .stage video{pointer-events:none}
 .rrow .t{font-size:12px;color:var(--muted);flex:none}
 .rrow.live{background:var(--teal-bg);border-color:#9fdcd8}
 .dot{width:8px;height:8px;border-radius:9px;background:var(--red);flex:none}
+.crow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
+.crow img{width:28px;height:28px}
+.crow .ct{font-weight:600}
+.crow .cs{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .cs.live{color:#0a8a5a}.crow .cs.err{color:#c22}
+.crow input{grid-column:2/-1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:100%}
+.crow .cb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:600px){.crow .cb{grid-column:2/-1;justify-content:flex-start}}
+.crow.live{background:#f2fbf8;border-color:#bfe9dc}
+.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#connSum{font-size:11px;background:#0a8a5a;border-radius:999px;padding:0 6px;margin-left:2px}
+#connSum:empty{display:none}
 @media (max-width:820px){.wrap{flex-direction:column;gap:12px;height:auto}.gut,.hgut{display:none}#cP,#cA{flex:none}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
 </style>
 </head>
@@ -135,6 +147,7 @@ body.dragging .stage video{pointer-events:none}
 	<span class="sp"></span>
 	<button id="toggleA" title="Tampilkan / sembunyikan kolom Analitik & Aktivitas">Analitik</button>
 	<button id="resetLayout" title="Kembalikan ukuran kolom ke awal">Reset tata letak</button>
+	<button id="connBtn" title="Sambungkan / putuskan akun TikTok, Shopee, Facebook">🔌 Koneksi <span id="connSum"></span></button>
 	<button id="repBtn" title="Laporan setiap live (komentar, pertanyaan, penjualan) + export">📄 Laporan &amp; Export</button>
 	<a href="sop.html" target="_blank" rel="noopener">SOP</a>
 </div>
@@ -161,6 +174,12 @@ body.dragging .stage video{pointer-events:none}
 		<div class="act" id="act"></div>
 	</section>
 </div>
+<div class="rmodal" id="connModal" hidden><div class="rbox">
+	<h2>🔌 Koneksi live <button class="x" id="connClose" title="Tutup">×</button></h2>
+	<div class="sub" style="color:var(--muted);font-size:13px">TikTok: isi username. Shopee: tempel link / Session ID live (biasanya tersambung otomatis dari PC live). Facebook: kosongkan = live Page Paradise otomatis.</div>
+	<div id="connList" style="margin-top:12px"></div>
+	<div class="addrow"><button class="btn-unpin" id="addTikTok">+ Tambah akun TikTok</button></div>
+</div></div>
 <div class="rmodal" id="repModal" hidden><div class="rbox">
 	<h2>📄 Laporan &amp; Export <button class="x" id="repClose" title="Tutup">×</button></h2>
 	<div class="sub" style="color:var(--muted);font-size:13px">Laporan dibuat otomatis tiap live selesai: semua komentar (bisa Unduh CSV / PDF), pertanyaan, produk yang di-pin, dan angka penjualan Shopee.</div>
@@ -391,6 +410,39 @@ body.dragging .stage video{pointer-events:none}
 	function renderChat() { $("chat").replaceChildren(...msgs.filter(x => filter === "all" || x.q).slice(-300).reverse().map(x => chatRow(x.m, x.q))); }
 	$("flt").onclick = e => { const f = e.target.dataset?.f; if (!f) return; filter = f; [...$("flt").children].forEach(b => b.classList.toggle("on", b.dataset.f === f)); renderChat(); };
 
+	// ---- connections (TikTok / Shopee / Facebook)
+	const PH = { tiktok: "username TikTok, mis. paradisefishingofficial", shopee: "link live Shopee atau Session ID", facebook: "kosongkan = live Page otomatis" };
+	const ST = { live: "● Live", connecting: "Menyambung…", waiting: "Menunggu live mulai", ended: "Live selesai", off: "Tidak tersambung", error: "Gagal" };
+	const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(x => x.json()).then(r => { if (r?.error) toast(r.error, 8000); return r; }).catch(() => toast("Server tidak merespons", 8000));
+	const editing = {};
+	function renderConns() {
+		const ids = Object.keys(conns).sort((a, b) => ["tiktok", "shopee", "facebook"].indexOf(conns[a].platform) - ["tiktok", "shopee", "facebook"].indexOf(conns[b].platform));
+		$("connSum").textContent = String(ids.filter(id => conns[id].state === "live").length || "");
+		if ($("connModal").hidden) return;
+		if (document.activeElement && document.activeElement.closest?.("#connList input")) return; // don't wipe what the user is typing
+		$("connList").replaceChildren(...ids.map(id => {
+			const c = conns[id], on = c.state && c.state !== "off";
+			const r = el("div", "crow" + (c.state === "live" ? " live" : ""));
+			const ic = el("img"); ic.src = ICON[c.platform]; ic.alt = "";
+			const info = el("div"); info.append(el("div", "ct", (LABEL[c.platform] || c.platform) + (c.label && c.label !== LABEL[c.platform] ? " · " + c.label : "")), el("div", "cs" + (c.state === "live" ? " live" : c.state === "error" ? " err" : ""), (ST[c.state] || c.state || "") + (c.message ? " — " + c.message : "")));
+			const btns = el("div", "cb");
+			const inp = el("input"); inp.placeholder = PH[c.platform] || ""; inp.value = editing[id] ?? (c.target || ""); inp.oninput = () => editing[id] = inp.value;
+			const go = el("button", "btn-pin", on ? "Sambung ulang" : "Sambungkan");
+			go.onclick = () => { post("/api/connect", { id, target: inp.value.trim() }); delete editing[id]; };
+			inp.onkeydown = e => { if (e.key === "Enter") go.click(); };
+			btns.appendChild(go);
+			if (on) { const st = el("button", "btn-unpin", "Putuskan"); st.onclick = () => post("/api/disconnect", { id }); btns.appendChild(st); }
+			if (c.platform === "tiktok" && ids.filter(k => conns[k].platform === "tiktok").length > 1) { const rm = el("button", "btn-unpin", "Hapus"); rm.title = "Hapus akun ini dari daftar"; rm.onclick = () => { if (confirm("Hapus akun ini dari daftar koneksi?")) post("/api/remove", { id }); }; btns.appendChild(rm); }
+			r.append(ic, info, btns, inp);
+			return r;
+		}));
+	}
+	$("connBtn").onclick = () => { $("connModal").hidden = false; renderConns(); };
+	$("connClose").onclick = () => { $("connModal").hidden = true; };
+	$("connModal").addEventListener("click", e => { if (e.target.id === "connModal") $("connModal").hidden = true; });
+	document.addEventListener("keydown", e => { if (e.key === "Escape") $("connModal").hidden = true; });
+	$("addTikTok").onclick = () => post("/api/add", { platform: "tiktok" });
+
 	// ---- reports & export
 	const PN = { tiktok: "TikTok", shopee: "Shopee", facebook: "Facebook" };
 	function repName(f) { const m = f.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})_(.+?)(?:_\d+)?\.html$/); if (!m) return f; const [p, ...rest] = m[6].split("_"); return `${m[3]}/${m[2]} ${m[4]}:${m[5]} · ${PN[p] || p}${rest.length && rest.join(" ") !== p ? " " + rest.join(" ").replace(/-/g, ".") : ""}`; }
@@ -420,10 +472,10 @@ body.dragging .stage video{pointer-events:none}
 		Object.keys(conns).forEach(k => delete conns[k]);
 		(d.connections || []).forEach(c => conns[c.id] = c);
 		if (!msgs.length) (d.history || []).forEach(m => addMessage(m, false));
-		renderTabs(); renderStage();
+		renderTabs(); renderStage(); renderConns();
 	});
-	es.addEventListener("status", e => { const s = JSON.parse(e.data); const was = conns[s.id]?.state; conns[s.id] = s; if (was !== s.state) renderTabs(); renderStage(); if (s.platform === "tiktok") renderProducts(); });
-	es.addEventListener("removed", e => { delete conns[JSON.parse(e.data).id]; renderTabs(); renderStage(); });
+	es.addEventListener("status", e => { const s = JSON.parse(e.data); const was = conns[s.id]?.state; conns[s.id] = s; if (was !== s.state) renderTabs(); renderStage(); renderConns(); if (s.platform === "tiktok") renderProducts(); });
+	es.addEventListener("removed", e => { delete conns[JSON.parse(e.data).id]; renderTabs(); renderStage(); renderConns(); });
 	es.addEventListener("message", e => addMessage(JSON.parse(e.data)));
 	const shortQuoted = t => String(t).replace(/“([^”]*)”/g, (_, q) => { const w = q.replace(/[|–—-]+/g, " ").trim().split(/\s+/).filter(Boolean); return "“" + w.slice(0, 4).join(" ") + (w.length > 4 ? "…" : "") + "”"; });
 	es.addEventListener("notice", e => toast(shortQuoted(JSON.parse(e.data).text), 9000));
