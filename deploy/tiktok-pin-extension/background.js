@@ -49,7 +49,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 			}
 		}
 		if (msg.type === "pinned") {
-			try { await fetch(`${url}/api/tiktok/pinned`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ item: msg.item, count: msg.count }) }); } catch {}
+			try { await fetch(`${url}/api/tiktok/pinned`, { method: "POST", headers: { "X-Ingest-Key": key, "Content-Type": "application/json" }, body: JSON.stringify({ item: msg.item, count: msg.count, stats: msg.stats }) }); } catch {}
 			return reply({ ok: true });
 		}
 		if (msg.type === "result") {

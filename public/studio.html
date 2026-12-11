@@ -100,6 +100,7 @@ body.dragging .stage video{pointer-events:none}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:0 16px 12px}
 .tile{background:#f6f7f8;border-radius:8px;padding:10px;min-width:0}
 .tile span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .tile b{display:block;font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 12px 12px}
 .ac{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:13.5px;color:var(--muted);min-width:0}
@@ -112,6 +113,19 @@ body.dragging .stage video{pointer-events:none}
 .ac .tm{flex:none;font-size:11.5px;color:#9a9ea6}
 .ac .av img{width:100%;height:100%;object-fit:cover}
 .toast{position:fixed;right:16px;bottom:16px;background:#111;color:#fff;border-radius:10px;padding:12px 16px;max-width:420px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.rmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
+.rmodal[hidden]{display:none}
+.rbox{background:#fff;border-radius:14px;width:min(640px,100%);max-height:84vh;overflow:auto;padding:18px 20px}
+.rbox h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center}
+.rbox h3{font-size:14px;margin:16px 0 8px;color:var(--muted)}
+.rbox .x{margin-left:auto;border:0;background:#f1f2f4;border-radius:8px;width:32px;height:32px;font-size:18px}
+.rrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.rrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rrow a.nm{color:var(--text);text-decoration:none;font-weight:600}
+.rrow a.nm:hover{color:var(--teal)}
+.rrow .t{font-size:12px;color:var(--muted);flex:none}
+.rrow.live{background:var(--teal-bg);border-color:#9fdcd8}
+.dot{width:8px;height:8px;border-radius:9px;background:var(--red);flex:none}
 @media (max-width:820px){.wrap{flex-direction:column;gap:12px;height:auto}.gut,.hgut{display:none}#cP,#cA{flex:none}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
 </style>
 </head>
@@ -121,7 +135,8 @@ body.dragging .stage video{pointer-events:none}
 	<span class="sp"></span>
 	<button id="toggleA" title="Tampilkan / sembunyikan kolom Analitik & Aktivitas">Analitik</button>
 	<button id="resetLayout" title="Kembalikan ukuran kolom ke awal">Reset tata letak</button>
-	<a href="/?classic=1">Tampilan lama (gelap)</a>
+	<button id="repBtn" title="Laporan setiap live (komentar, pertanyaan, penjualan) + export">📄 Laporan &amp; Export</button>
+	<a href="sop.html" target="_blank" rel="noopener">SOP</a>
 </div>
 <div class="wrap">
 	<section class="col" id="cP">
@@ -146,6 +161,12 @@ body.dragging .stage video{pointer-events:none}
 		<div class="act" id="act"></div>
 	</section>
 </div>
+<div class="rmodal" id="repModal" hidden><div class="rbox">
+	<h2>📄 Laporan &amp; Export <button class="x" id="repClose" title="Tutup">×</button></h2>
+	<div class="sub" style="color:var(--muted);font-size:13px">Laporan dibuat otomatis tiap live selesai: semua komentar (bisa Unduh CSV / PDF), pertanyaan, produk yang di-pin, dan angka penjualan Shopee.</div>
+	<h3>Sedang live — export sekarang</h3><div id="repOpen"></div>
+	<h3>Laporan live yang sudah selesai</h3><div id="repList"></div>
+</div></div>
 <script src="vendor/hls.min.js"></script>
 <script>
 (() => {
@@ -323,10 +344,19 @@ body.dragging .stage video{pointer-events:none}
 	// ---- analytics + activity
 	function renderTiles() {
 		const shp = Object.values(conns).find(c => c.platform === "shopee" && c.state === "live");
-		const m = shp?.preview?.metrics || {};
+		const tt = Object.values(conns).find(c => c.platform === "tiktok" && c.state === "live" && c.ttMetrics);
+		const m = shp?.preview?.metrics || {}, t = tt?.ttMetrics || {};
+		const sum = (a, b) => a == null && b == null ? null : (Number(a) || 0) + (Number(b) || 0);
+		const split = (a, b, f) => [a != null && "Shopee " + f(a), b != null && "TikTok " + f(b)].filter(Boolean).join(" · ");
 		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
-		const tiles = [[fmtRpShort(m.gmv), "GMV Shopee"], [fmtNum(m.orders), "Pesanan"], [fmtNum(view), "Penonton"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"], [fmtNum(m.atc), "Masuk keranjang"]];
-		$("tiles").replaceChildren(...tiles.slice(0, 9).map(([v, l]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); return d; }));
+		const tiles = [
+			[fmtRpShort(sum(m.gmv, t.gmv)), "GMV", split(m.gmv, t.gmv, fmtRpShort)],
+			[fmtNum(sum(m.orders, t.sold)), "Pesanan / terjual", split(m.orders, t.sold, fmtNum)],
+			[fmtNum(view), "Penonton"], [fmtNum(nCom), "Komentar"], [fmtNum(nQ), "Pertanyaan"],
+			[fmtNum(m.atc), "Masuk keranjang", m.atc != null ? "Shopee" : ""]
+		];
+		if (t.clicks != null) tiles.push([fmtNum(t.clicks), "Klik produk", "TikTok" + (t.ctr ? " · rasio " + t.ctr : "")]);
+		$("tiles").replaceChildren(...tiles.map(([v, l, n]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); if (n) d.appendChild(el("small", null, n)); return d; }));
 	}
 	const avatar = m => { const a = el("div", "av"); if (m.avatar) { const i = el("img"); i.src = m.avatar; i.referrerPolicy = "no-referrer"; a.appendChild(i); } else a.textContent = (m.name || "?").slice(0, 1).toUpperCase(); return a; };
 	function addMessage(m, live = true) {
@@ -360,6 +390,28 @@ body.dragging .stage video{pointer-events:none}
 	function renderChat() { $("chat").replaceChildren(...msgs.filter(x => filter === "all" || x.q).slice(-300).reverse().map(x => chatRow(x.m, x.q))); }
 	$("flt").onclick = e => { const f = e.target.dataset?.f; if (!f) return; filter = f; [...$("flt").children].forEach(b => b.classList.toggle("on", b.dataset.f === f)); renderChat(); };
 
+	// ---- reports & export
+	const PN = { tiktok: "TikTok", shopee: "Shopee", facebook: "Facebook" };
+	function repName(f) { const m = f.match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})_(.+?)(?:_\d+)?\.html$/); if (!m) return f; const [p, ...rest] = m[6].split("_"); return `${m[3]}/${m[2]} ${m[4]}:${m[5]} · ${PN[p] || p}${rest.length && rest.join(" ") !== p ? " " + rest.join(" ").replace(/-/g, ".") : ""}`; }
+	async function exportNow(body) {
+		const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(x => x.json()).catch(() => ({ error: "Server tidak merespons" }));
+		if (r.error) return toast(r.error, 9000);
+		window.open(r.url, "_blank"); loadReps();
+	}
+	async function loadReps() {
+		const r = await fetch("/api/reports").then(x => x.json()).catch(() => ({ reports: [], open: [] }));
+		const open = r.open || [];
+		const rows = open.map(o => { const d = el("div", "rrow live"); d.append(el("span", "dot"), el("span", "nm", `${PN[o.platform] || o.platform} · ${o.label}`), el("span", "t", `mulai ${new Date(o.startedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · ${o.comments} komentar`)); const b = el("button", "btn-pin", "Export"); b.onclick = () => exportNow({ id: o.conn }); d.appendChild(b); return d; });
+		if (open.length > 1) { const d = el("div", "rrow"); d.append(el("span", "nm", "Semua live digabung"), el("span", "t", open.reduce((a, o) => a + o.comments, 0) + " komentar")); const b = el("button", "btn-unpin", "Export gabungan"); b.onclick = () => exportNow({}); d.appendChild(b); rows.push(d); }
+		$("repOpen").replaceChildren(...(rows.length ? rows : [el("div", "sub", "Tidak ada live yang sedang tercatat.")]));
+		const list = (r.reports || []).map(f => { const d = el("div", "rrow"); const a = el("a", "nm", repName(f.file)); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; d.append(a, el("span", "t", "dibuat " + new Date(f.at).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }))); return d; });
+		$("repList").replaceChildren(...(list.length ? list : [el("div", "sub", "Belum ada laporan.")]));
+	}
+	$("repBtn").onclick = () => { $("repModal").hidden = false; loadReps(); };
+	$("repClose").onclick = () => { $("repModal").hidden = true; };
+	$("repModal").addEventListener("click", e => { if (e.target.id === "repModal") $("repModal").hidden = true; });
+	document.addEventListener("keydown", e => { if (e.key === "Escape") $("repModal").hidden = true; });
+
 	// ---- live updates
 	const es = new EventSource("/events");
 	es.addEventListener("init", e => {
@@ -374,6 +426,7 @@ body.dragging .stage video{pointer-events:none}
 	es.addEventListener("message", e => addMessage(JSON.parse(e.data)));
 	const shortQuoted = t => String(t).replace(/“([^”]*)”/g, (_, q) => { const w = q.replace(/[|–—-]+/g, " ").trim().split(/\s+/).filter(Boolean); return "“" + w.slice(0, 4).join(" ") + (w.length > 4 ? "…" : "") + "”"; });
 	es.addEventListener("notice", e => toast(shortQuoted(JSON.parse(e.data).text), 9000));
+	es.addEventListener("report", e => { const r = JSON.parse(e.data); toast(`📄 Laporan ${r.label} tersimpan (${r.comments} komentar) — buka di Laporan & Export.`, 15000); if (!$("repModal").hidden) loadReps(); });
 	es.addEventListener("pin", e => { const d = JSON.parse(e.data); expected = d.expected; loadProducts(); });
 	loadProducts();
 	setInterval(loadProducts, 15000);

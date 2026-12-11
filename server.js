@@ -214,6 +214,7 @@ function loadSessionFile(file) {
 		else if (o.type === "msg") s.messages.push(o.m);
 		else if (o.type === "v") s.viewersPeak = Math.max(s.viewersPeak, o.v || 0);
 		else if (o.type === "end") s.endedAt = o.at;
+		else if (o.type === "m") { s.metrics = o.m; s.metricsAt = o.at; }
 	}
 	return s;
 }
@@ -286,6 +287,12 @@ function setStatus(id, patch) {
 		// Came back after a short drop: keep recording into the same session.
 		if (endTimers[id]) { clearTimeout(endTimers[id]); delete endTimers[id]; }
 		openSession(id);
+	}
+	// Shopee live numbers (GMV, orders, ...) go into the session so the report has them.
+	const met = patch.preview?.metrics;
+	if (met && sessions[id] && patch.preview.metricsAt && patch.preview.metricsAt !== sessions[id].metricsAt) {
+		sessions[id].metrics = met; sessions[id].metricsAt = patch.preview.metricsAt;
+		logLine(sessions[id], { type: "m", m: met, at: patch.preview.metricsAt });
 	}
 	if (patch.viewers != null && sessions[id] && patch.viewers > sessions[id].viewersPeak) {
 		sessions[id].viewersPeak = patch.viewers;
@@ -489,6 +496,18 @@ const server = http.createServer(async (req, res) => {
 		const s = v => String(v ?? "").slice(0, 300);
 		const it = body.item && body.item.title ? { id: "lm:" + s(body.item.title), title: s(body.item.title), price: s(body.item.price), original: s(body.item.original), promo: s(body.item.promo).slice(0, 40), no: s(body.item.no).slice(0, 4), image: /^https:\/\//.test(body.item.image || "") ? s(body.item.image) : "", at: Date.now(), source: "manager" } : null;
 		const count = Number(body.count) || null;
+		// LIVE Manager analytics: "Rp1,49 jt", "1.234", "2,33%" -> numbers (GMV, sold, clicks...)
+		const num = v => {
+			let t = String(v ?? "").trim().toLowerCase().replace(/^rp\s?/, "");
+			const mm = t.match(/^([\d.,]+)\s*(jt|rb|m|k|b)?$/); if (!mm) return null;
+			const mult = { jt: 1e6, m: 1e6, rb: 1e3, k: 1e3, b: 1e9 }[mm[2]] || 1;
+			let n = mm[1];
+			if (mult > 1) n = n.replace(/,/g, ".");
+			else n = n.replace(/[.,](?=\d{3}(\D|$))/g, "").replace(",", ".");
+			const x = Number(n) * mult; return isFinite(x) ? Math.round(x) : null;
+		};
+		const st = body.stats && typeof body.stats === "object" ? body.stats : null;
+		const ttm = st ? { gmv: num(st.gmv), sold: num(st.sold), clicks: num(st.clicks), ccu: num(st.viewers), ctr: s(st.ctr).slice(0, 12), avgWatch: s(st.avgWatch).slice(0, 12), source: "tiktok" } : null;
 		for (const id of Object.keys(conns)) {
 			const c = conns[id];
 			if (c.platform !== "tiktok" || c.state !== "live") continue;
@@ -497,6 +516,10 @@ const server = http.createServer(async (req, res) => {
 			if (!samePin) patch.pinned = it ? it : null;
 			else if (it && c.pinned && !c.pinned.image && it.image) patch.pinned = { ...c.pinned, ...it, at: c.pinned.at };
 			if (count && count !== c.cartCount) patch.cartCount = count;
+			if (ttm && (ttm.gmv != null || ttm.sold != null)) {
+				patch.ttMetrics = ttm; patch.ttMetricsAt = Date.now();
+				if (sessions[id]) { sessions[id].metrics = ttm; sessions[id].metricsAt = Date.now(); logLine(sessions[id], { type: "m", m: ttm, at: Date.now() }); }
+			}
 			if (Object.keys(patch).length) setStatus(id, patch);
 		}
 		return json(res, 200, { ok: true });

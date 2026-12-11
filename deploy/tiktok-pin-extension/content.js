@@ -7,7 +7,7 @@
 	window.__mijTikTokPin = true;
 
 	const PIN_RE = /^\s*(pin|pin produk|sematkan|semat|tampilkan|show)\s*$/i;
-	const UNPIN_RE = /^\s*(unpin|lepas(kan)?( sematan| pin)?|batal(kan)? (pin|sematan)|hapus sematan|pinned|disematkan|sedang disematkan)\s*$/i;
+	const UNPIN_RE = /^\s*(unpin|lepas(kan)?( sematan| pin)?|batal(kan)? (pin|sematan)|hapus sematan|batal(kan)? semat(kan|an)?|pinned|disematkan|sedang disematkan)\s*$/i;
 	const norm = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 	const STOP = new Set(["dan", "untuk", "dengan", "yang", "di", "ke", "the", "and", "for", "with", "of", "pcs", "original", "ori"]);
 	const tokens = s => new Set(norm(s).split(" ").filter(w => w.length > 1 && !STOP.has(w)));
@@ -205,6 +205,31 @@
 	}
 	setInterval(tick, 1000);
 
+	// LIVE analytics panel of LIVE Manager (English or Indonesian UI).
+	const STAT_LABELS = {
+		gmv: /^(attributed gmv|perolehan gmv)$/i,
+		sold: /^(attributed items sold|produk terjual.*|items sold)$/i,
+		viewers: /^(current viewers|penonton saat ini)$/i,
+		clicks: /^(product clicks|klik produk)$/i,
+		ctr: /^(tap-through rate|rasio ketuk tayang)$/i,
+		avgWatch: /^(avg\. viewing duration|durasi rata-rata)$/i
+	};
+	const VALUE_RE = /^(rp\s?)?[\d.,]+\s*(jt|rb|m|k|b|%|d|s|dtk|mnt|min)?$/i;
+	function leaves(root) { return [...root.querySelectorAll("*")].filter(e => !e.children.length && (e.textContent || "").trim()); }
+	function readStats() {
+		const out = {}, all = leaves(document.body);
+		for (const [k, re] of Object.entries(STAT_LABELS)) {
+			const lab = all.find(e => re.test(e.textContent.trim().replace(/\s+/g, " ")));
+			if (!lab) continue;
+			let box = lab.parentElement;
+			for (let i = 0; i < 3 && box; i++, box = box.parentElement) {
+				const v = leaves(box).find(e => e !== lab && VALUE_RE.test(e.textContent.trim()));
+				if (v) { out[k] = v.textContent.trim(); break; }
+			}
+		}
+		return Object.keys(out).length ? out : null;
+	}
+
 	// What is pinned right now, read from LIVE Manager itself (= what viewers see): sent when it changes.
 	let pinnedSig = "", pinnedAt = 0;
 	function reportPinned(rows) {
@@ -216,13 +241,14 @@
 			title: r.title,
 			price: lines.find(l => /^rp\s?[\d.,]+$/i.test(l)) || "",
 			original: lines.filter(l => /^rp\s?[\d.,]+$/i.test(l))[1] || "",
-			promo: lines.find(l => /%\s*(off|diskon)/i.test(l)) || "",
+			promo: lines.find(l => /\d+\s*%/.test(l) && /(off|diskon|live)/i.test(l)) || "",
 			no: (lines.find(l => /^\d{1,3}$/.test(l)) || (r.row.querySelector("input")?.value || "")).slice(0, 4),
 			image: img
 		} : null;
-		const payload = { item, count: m ? Number(m[1]) : null };
-		const sig = JSON.stringify(payload);
-		if (sig === pinnedSig && Date.now() - pinnedAt < 30000) return;
+		const payload = { item, count: m ? Number(m[1]) : null, stats: readStats() };
+		const sig = JSON.stringify({ item, count: payload.count });
+		// Pin changes go out at once; the numbers (GMV etc.) at most every 15 seconds.
+		if (sig === pinnedSig && Date.now() - pinnedAt < 15000) return;
 		pinnedSig = sig; pinnedAt = Date.now();
 		chrome.runtime.sendMessage({ type: "pinned", ...payload }).catch(() => {});
 	}
