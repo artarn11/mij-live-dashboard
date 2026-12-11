@@ -374,7 +374,7 @@
 
 	var fbAuthorized = null, fbAppReady = true;
 	// Popup: shows when the dashboard opens with no live; closed = stays closed until the page is reopened.
-	var welcomeDismissed = false, pageOpenedAt = performance.now();
+	var welcomeDismissed = true, pageOpenedAt = performance.now(); // popup sambutan dimatikan
 	function closeWelcome() { welcomeDismissed = true; $("lanesEmpty").hidden = true; }
 	$("wlClose").onclick = closeWelcome;
 	$("wlLater").onclick = closeWelcome;
