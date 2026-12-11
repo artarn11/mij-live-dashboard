@@ -15,8 +15,20 @@ button{font:inherit;cursor:pointer}
 .top a{color:#fff;text-decoration:none;border:1px solid #444;border-radius:8px;padding:5px 12px;font-size:13px}
 .kpis{display:flex;gap:22px;font-size:12px;color:#bbb}
 .kpis b{display:block;color:#fff;font-size:16px}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.8fr);gap:12px;padding:12px;height:calc(100vh - 56px)}
-@media (max-width:1400px){.wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wrap>.col:nth-child(3){display:none}}
+.wrap{display:flex;padding:12px;height:calc(100vh - 56px)}
+#cP{flex:0 0 var(--w1,32%);min-width:0}
+#cM{flex:1 1 0;min-width:300px}
+#cA{flex:0 0 var(--w3,25%);min-width:0}
+#cA.hide,#gA.hide{display:none}
+.gut{flex:0 0 14px;cursor:col-resize;position:relative;touch-action:none}
+.gut::after{content:"";position:absolute;left:6px;top:42%;height:16%;width:3px;border-radius:3px;background:#c4c8ce;transition:.15s}
+.hgut{flex:0 0 12px;cursor:row-resize;position:relative;background:#111;touch-action:none}
+.hgut::after{content:"";position:absolute;top:4px;left:44%;width:12%;height:3px;border-radius:3px;background:#555;transition:.15s}
+.gut:hover::after,.gut.drag::after{background:var(--teal);top:0;height:100%}
+.hgut:hover::after,.hgut.drag::after{background:var(--teal);left:0;width:100%}
+body.dragging{user-select:none}
+body.dragging .stage video{pointer-events:none}
+.top button{background:transparent;color:#fff;border:1px solid #444;border-radius:8px;padding:5px 12px;font-size:13px}
 .col{background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .colh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;font-weight:700;font-size:16px}
 .colh .sub{font-weight:500;color:var(--muted);font-size:13px}
@@ -48,7 +60,7 @@ button{font:inherit;cursor:pointer}
 .tabs button{background:#2a2b30;color:#ddd;border:0;border-radius:999px;padding:5px 12px;font-size:13px;display:flex;gap:6px;align-items:center}
 .tabs button.on{background:#fff;color:#111;font-weight:600}
 .tabs img{width:16px;height:16px}
-.stage{position:relative;background:#000;height:46vh;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage{position:relative;background:#000;height:var(--sh,46vh);min-height:140px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .stage video{height:100%;max-width:100%;object-fit:contain}
 .stage .msg{color:#aaa;padding:20px;text-align:center}
 .stage .live{position:absolute;left:10px;top:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px}
@@ -100,29 +112,34 @@ button{font:inherit;cursor:pointer}
 .ac .tm{flex:none;font-size:11.5px;color:#9a9ea6}
 .ac .av img{width:100%;height:100%;object-fit:cover}
 .toast{position:fixed;right:16px;bottom:16px;background:#111;color:#fff;border-radius:10px;padding:12px 16px;max-width:420px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-@media (max-width:820px){.wrap{grid-template-columns:1fr;height:auto}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
+@media (max-width:820px){.wrap{flex-direction:column;gap:12px;height:auto}.gut,.hgut{display:none}#cP,#cA{flex:none}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
 </style>
 </head>
 <body>
 <div class="top">
 	<b>Studio Live MIJ</b>
 	<span class="sp"></span>
+	<button id="toggleA" title="Tampilkan / sembunyikan kolom Analitik & Aktivitas">Analitik</button>
+	<button id="resetLayout" title="Kembalikan ukuran kolom ke awal">Reset tata letak</button>
 	<a href="/?classic=1">Tampilan lama (gelap)</a>
 </div>
 <div class="wrap">
-	<section class="col">
+	<section class="col" id="cP">
 		<div class="colh">Produk <span class="sub" id="pCount"></span><span class="sp"></span><button class="btn-unpin" id="refresh" title="Muat ulang keranjang Shopee">↻</button></div>
 		<input class="search" id="search" placeholder="Cari nomor atau nama produk">
 		<div class="plist" id="plist"></div>
 	</section>
-	<section class="col">
+	<div class="gut" id="g1" title="Geser untuk ubah lebar"></div>
+	<section class="col" id="cM">
 		<div class="tabs" id="tabs"></div>
 		<div class="stage" id="stage"></div>
+		<div class="hgut" id="gS" title="Geser untuk ubah tinggi video"></div>
 		<div class="chath">Chat<span class="sp"></span></div>
 		<div class="flt" id="flt"><button data-f="all" class="on">Semua</button><button data-f="q">Pertanyaan</button></div>
 		<div class="chat" id="chat"></div>
 	</section>
-	<section class="col">
+	<div class="gut" id="gA" title="Geser untuk ubah lebar"></div>
+	<section class="col" id="cA">
 		<div class="colh">Analitik live</div>
 		<div class="tiles" id="tiles"></div>
 		<div class="colh">Aktivitas</div>
@@ -141,6 +158,33 @@ button{font:inherit;cursor:pointer}
 	const fmtNum = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("id-ID");
 	const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 	const conns = {}; let products = [], shown = null, expected = null, filter = "all", active = localStorage.getItem("studioActive") || "";
+	// ---- resizable layout: drag the gutters; saved per browser
+	const LKEY = "studioLayout";
+	let lay = {}; try { lay = JSON.parse(localStorage.getItem(LKEY) || "{}"); } catch {}
+	const root = document.documentElement;
+	function applyLayout() {
+		["w1", "w3", "sh"].forEach(k => lay[k] ? root.style.setProperty("--" + k, lay[k] + "px") : root.style.removeProperty("--" + k));
+		$("cA").classList.toggle("hide", !!lay.hideA); $("gA").classList.toggle("hide", !!lay.hideA);
+		$("toggleA").textContent = lay.hideA ? "Tampilkan Analitik" : "Sembunyikan Analitik";
+	}
+	const saveLayout = () => { localStorage.setItem(LKEY, JSON.stringify(lay)); applyLayout(); };
+	function dragger(g, onMove) {
+		g.addEventListener("pointerdown", e => {
+			e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch {} g.classList.add("drag"); document.body.classList.add("dragging");
+			const move = ev => { onMove(ev); applyLayout(); };
+			const up = () => { g.removeEventListener("pointermove", move); g.classList.remove("drag"); document.body.classList.remove("dragging"); saveLayout(); };
+			g.addEventListener("pointermove", move); g.addEventListener("pointerup", up, { once: true }); g.addEventListener("pointercancel", up, { once: true });
+		});
+		g.addEventListener("dblclick", () => { onMove(null); saveLayout(); });
+	}
+	const W = () => $("cP").parentElement.clientWidth;
+	dragger($("g1"), ev => { if (!ev) return delete lay.w1; const r = $("cP").getBoundingClientRect(); lay.w1 = Math.round(Math.max(240, Math.min(ev.clientX - r.left, W() - 340 - ($("cA").offsetWidth || 0)))); });
+	dragger($("gA"), ev => { if (!ev) return delete lay.w3; const r = $("cA").getBoundingClientRect(); lay.w3 = Math.round(Math.max(220, Math.min(r.right - ev.clientX, W() - 340 - $("cP").offsetWidth))); });
+	dragger($("gS"), ev => { if (!ev) return delete lay.sh; const r = $("stage").getBoundingClientRect(); lay.sh = Math.round(Math.max(140, Math.min(ev.clientY - r.top, window.innerHeight - r.top - 160))); });
+	$("toggleA").onclick = () => { lay.hideA = !lay.hideA; saveLayout(); };
+	$("resetLayout").onclick = () => { lay = {}; saveLayout(); };
+	applyLayout();
+
 	const msgs = []; let nCom = 0, nQ = 0, hls = null, stageKey = "";
 
 	function toast(t, ms = 6000) { const d = el("div", "toast"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
