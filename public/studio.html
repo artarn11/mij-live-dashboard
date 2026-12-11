@@ -133,6 +133,8 @@ body.dragging .stage video{pointer-events:none}
 .crow .ct{font-weight:600}
 .crow .cs{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow .cs.live{color:#0a8a5a}.crow .cs.err{color:#c22}
+.crow .auto{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:#0a6b8a;background:#e8f5fb;border:1px solid #bfe0ee;border-radius:6px;padding:2px 7px}
+.crow .note{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
 .crow input{grid-column:2/-1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:100%}
 .crow .cb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:600px){.crow .cb{grid-column:2/-1;justify-content:flex-start}}
@@ -442,11 +444,11 @@ body.dragging .stage video{pointer-events:none}
 			const c = conns[id], on = c.state && c.state !== "off";
 			const r = el("div", "crow" + (c.state === "live" ? " live" : ""));
 			const ic = el("img"); ic.src = ICON[c.platform]; ic.alt = "";
-			const info = el("div"); info.append(el("div", "ct", (LABEL[c.platform] || c.platform) + (c.label && c.label !== LABEL[c.platform] ? " · " + c.label : "")), el("div", "cs" + (c.state === "live" ? " live" : c.state === "error" ? " err" : ""), (ST[c.state] || c.state || "") + (c.message ? " — " + c.message : "")));
+			const info = el("div"); info.append(el("div", "ct", (LABEL[c.platform] || c.platform) + (c.label && c.label !== LABEL[c.platform] ? " · " + c.label : "")), el("div", "cs" + (c.state === "live" ? " live" : c.state === "error" ? " err" : ""), (c.platform === "shopee" && (!c.state || c.state === "off") ? "Menunggu live Shopee mulai" : ST[c.state] || c.state || "") + (c.message ? " — " + c.message : "")));
 			const btns = el("div", "cb");
 			const inp = el("input"); inp.placeholder = PH[c.platform] || ""; inp.value = editing[id] ?? (c.target || ""); inp.oninput = () => editing[id] = inp.value;
 			const go = el("button", c.platform === "shopee" ? "btn-unpin" : "btn-pin", c.platform === "shopee" ? "Sambung manual" : on ? "Sambung ulang" : "Sambungkan");
-			if (c.platform === "shopee") info.appendChild(el("div", "cs", "Otomatis lewat helper Shopee di PC live — begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
+			if (c.platform === "shopee") info.append(el("div", "auto", "⚡ Sambung otomatis"), el("div", "note", "Lewat helper Shopee di PC live — begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
 			go.onclick = () => { post("/api/connect", { id, target: inp.value.trim() }); delete editing[id]; };
 			inp.onkeydown = e => { if (e.key === "Enter") go.click(); };
 			btns.appendChild(go);
