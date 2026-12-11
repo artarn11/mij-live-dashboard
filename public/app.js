@@ -848,22 +848,26 @@
 		c.pvCart.dataset.sig = sig;
 		c.pvCart.replaceChildren();
 		if (!d || (!d.count && !d.item)) return;
-		const bag = el("div", "pv-bag" + (s.platform === "shopee" ? " shp" : ""));
-		bag.appendChild(el("span", "pv-bag-ic", "🛍"));
-		if (d.count) bag.appendChild(el("b", null, String(d.count)));
-		c.pvCart.appendChild(bag);
 		if (!d.item) return;
+		// Same look as the pinned card in TikTok LIVE Manager: photo with cart number, name, promo tag, price.
 		const card = el("div", "pv-pcard");
-		if (d.item.image) { const im = el("img"); im.src = d.item.image; im.alt = ""; im.referrerPolicy = "no-referrer"; card.appendChild(im); }
+		const ph = el("div", "pv-pimg");
+		if (d.item.image) { const im = el("img"); im.src = d.item.image; im.alt = ""; im.referrerPolicy = "no-referrer"; ph.appendChild(im); }
+		if (d.item.no) ph.appendChild(el("span", "pv-pno", String(d.item.no)));
+		card.appendChild(ph);
 		const info = el("div", "pv-pinfo");
-		info.appendChild(el("div", "pv-ptitle", (d.item.no ? d.item.no + " · " : "") + d.item.title));
+		info.appendChild(el("div", "pv-ptitle", d.item.title));
+		const num = v => /^\d+(\.\d+)?$/.test(String(v ?? "")) ? Number(v) : null;
+		const pv = num(d.item.price), ov = num(d.item.original);
+		const off = pv && ov && ov > pv ? Math.round((1 - pv / ov) * 100) : 0;
+		info.appendChild(el("span", "pv-tag", off ? `LIVE only ${off}% off` : "📌 Sedang di-pin"));
 		const pr = el("div", "pv-price");
-		const price = d.item.price === "" || d.item.price == null ? "" : /^\d+(\.\d+)?$/.test(String(d.item.price)) ? fmtRp(Number(d.item.price)) : String(d.item.price);
+		const price = d.item.price === "" || d.item.price == null ? "" : pv != null ? fmtRp(pv) : String(d.item.price);
 		if (price) pr.appendChild(el("b", null, price));
-		if (d.item.original && Number(d.item.original) > Number(d.item.price)) pr.appendChild(el("s", null, fmtRp(Number(d.item.original))));
+		if (off) pr.appendChild(el("s", null, fmtRp(ov)));
 		info.appendChild(pr);
 		card.appendChild(info);
-		card.appendChild(el("span", "pv-buy" + (s.platform === "shopee" ? " shp" : ""), "Beli"));
+		if (d.count) card.appendChild(el("span", "pv-pcount", "🛍 " + d.count));
 		c.pvCart.appendChild(card);
 	}
 
