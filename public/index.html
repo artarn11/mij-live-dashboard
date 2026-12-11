@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live Chat MIJ</title>
 <link rel="icon" href="icons/shopee.png">
+<script>try{var q=new URLSearchParams(location.search);if(q.has("classic"))localStorage.setItem("view","classic");if(localStorage.getItem("view")!=="classic")location.replace("studio.html")}catch(e){}</script>
 <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
 <style>
 :root{
@@ -520,7 +521,7 @@ html[data-theme="light"] .pc-code code{background:#f1f0ec;color:var(--text)}
 		<div class="actions">
 			<button class="btn themebtn" id="themeBtn" type="button" title="Ganti latar terang / gelap">☀️</button>
 			<a class="btn" href="sop.html" target="_blank" rel="noopener">📋 SOP</a>
-			<a class="btn" href="studio.html" target="_blank" rel="noopener" title="Tampilan ala TikTok LIVE Manager: produk, video + produk ter-pin, chat, analitik">🎬 Studio</a>
+			<a class="btn" href="studio.html" onclick="localStorage.removeItem('view')" title="Tampilan ala TikTok LIVE Manager: produk, video + produk ter-pin, chat, analitik">🎬 Studio</a>
 			<button class="btn" id="previewBtn" title="Lihat semua preview live">📺 Preview <span class="count" id="previewCount"></span></button>
 			<button class="btn" id="reportsBtn" title="Laporan komentar setiap live yang sudah selesai">📄 Laporan <span class="count" id="reportCount"></span></button>
 			<a class="btn" id="logoutBtn" href="/logout" hidden title="Keluar dari dashboard">Keluar</a>
