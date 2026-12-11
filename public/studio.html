@@ -289,6 +289,12 @@ body.dragging .stage video{pointer-events:none}
 		const r = await fetch("/api/products/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: it.id }) }).then(x => x.json()).catch(() => ({ error: "Server tidak merespons" }));
 		if (r.error) return toast("Gagal pin: " + r.error, 9000);
 		if (r.expected) expected = r.expected;
+		// Shopee often applies the pin but still answers an error — check what is really shown before warning.
+		if (r.shopeeError) {
+			await new Promise(ok => setTimeout(ok, 1500));
+			const p = await fetch("/api/products?shown=1").then(x => x.json()).catch(() => null);
+			if (p?.shown && String(p.shown.id) === String(it.id)) r.shopeeError = null;
+		}
 		toast((r.shopeeError ? `⚠️ #${it.no}: ${r.shopeeError}.` : `📌 #${it.no} di-pin di Shopee.`) + (r.tiktokUnpaired ? " TikTok: belum dipasangkan, pin manual." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : "") + (r.fb?.error ? " Facebook gagal komentar: " + r.fb.error : ""));
 		loadProducts();
 	}
