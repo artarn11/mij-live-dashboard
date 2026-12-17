@@ -9,6 +9,7 @@ async function settings() {
 async function note(status) { await chrome.storage.local.set({ status: { ...status, at: Date.now() } }); }
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+	if (msg.type === "sleep") { setTimeout(() => reply({}), Math.min(5000, Math.max(0, +msg.ms || 0))); return true; }
 	(async () => {
 		const { url, key, account } = await settings();
 		const acc = account ? `account=${encodeURIComponent(account)}` : "";

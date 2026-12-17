@@ -75,7 +75,9 @@
 			el.dispatchEvent(type.startsWith("pointer") ? new PointerEvent(type, { ...opts, pointerType: "mouse", isPrimary: true }) : new MouseEvent(type, opts)));
 	}
 
-	const wait = ms => new Promise(r => setTimeout(r, ms));
+	// Chrome slows page timers in a tab that isn't on screen (up to once a minute), so short
+	// waits go through the extension's background worker, whose timers keep running.
+	const wait = ms => chrome.runtime.sendMessage({ type: "sleep", ms }).catch(() => new Promise(r => setTimeout(r, ms)));
 	// The product list only renders the rows on screen: find the element that scrolls it.
 	function scrollerOf(el) {
 		for (let p = el?.parentElement; p && p !== document.documentElement; p = p.parentElement) {
@@ -203,7 +205,7 @@
 			}
 		} catch {} finally { busy = false; }
 	}
-	setInterval(tick, 1000);
+	(async function loop() { for (;;) { try { await tick(); } catch {} await wait(1000); } })();
 
 	// LIVE analytics panel of LIVE Manager (English or Indonesian UI).
 	const STAT_LABELS = {
