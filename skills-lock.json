@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "cognitive-walkthrough": {
+      "commit": "ac3023830834f9c7c181649f31fbfd48c91837d3",
+      "computedHash": "5ec68cbe802a41fb4857f62a3223845d622a9364368fab3792c100a0ca82b283",
+      "skillPath": "skills/cognitive-walkthrough/SKILL.md",
+      "source": "mastepanoski/claude-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
