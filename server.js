@@ -148,6 +148,7 @@ function tiktokConnFor(acc) {
 const tiktokExtActive = () => Date.now() - tiktokExtSeen < 90000; // last product pinned from the dashboard (TikTok host must pin the same one)
 const sessions = {}; // conn id -> session
 const endTimers = {}; // conn id -> pending "live ended" timer
+const reportDueAt = {}; // conn id -> when that timer writes the report (shown in Laporan)
 const END_GRACE_MS = 5 * 60000;
 const pad2 = n => String(n).padStart(2, "0");
 
@@ -316,6 +317,7 @@ function setStatus(id, patch) {
 		// Wait a few minutes before writing the report: TikTok sometimes reports
 		// "ended"/offline during a short network drop and the live continues.
 		if (sessions[id] && !endTimers[id]) {
+			reportDueAt[id] = Date.now() + END_GRACE_MS;
 			endTimers[id] = setTimeout(() => { delete endTimers[id]; closeSession(id, ""); }, END_GRACE_MS);
 		}
 	}
@@ -330,6 +332,12 @@ function connect(id, target) {
 	if (sessions[id] && conns[id].target && String(target || "") !== conns[id].target) closeSession(id, "Akun diganti — laporan mencakup komentar sampai saat itu.");
 	c.target = target || "";
 	c.label = labelFor(c);
+	// Shopee without a session is not a failure: the PC helper connects it once a live starts.
+	if (c.platform === "shopee" && !c.target.trim()) {
+		setStatus(id, { state: "waiting", message: "tersambung sendiri begitu live Shopee dimulai di PC live" });
+		saveTargets();
+		return;
+	}
 	try {
 		stops[id] = STARTERS[c.platform](c.target, { emit: emitFrom(id), status: p => setStatus(id, p), allowHls: allowHlsUrl, conn: id });
 	} catch (e) {
@@ -570,6 +578,10 @@ const server = http.createServer(async (req, res) => {
 		const name = String(body.name || "").slice(0, 200), matched = String(body.matched || "").slice(0, 200);
 		const who = normAcc(body.account) || "TikTok";
 		broadcast("notice", { text: body.ok ? `✅ ${who}: “${matched || name}” ${body.already ? "sudah ter-pin" : "di-pin otomatis"}.` : `⚠️ ${who}: gagal pin “${name}” — ${String(body.error || "tidak diketahui").slice(0, 220)}. Pin manual di TikTok.` });
+		if (!body.ok && expectedPin && tiktokPinCmd && body.id === tiktokPinCmd.id) {
+			expectedPin.tiktokFailed = { ...expectedPin.tiktokFailed, [normAcc(body.account)]: String(body.error || "tidak diketahui").slice(0, 220) };
+			broadcast("pin", { expected: expectedPin });
+		}
 		console.log(`  [tiktok-pin] ${who}: ${body.ok ? "OK " + matched : "GAGAL " + String(body.error || "").slice(0, 160)}`);
 		return json(res, 200, { ok: true });
 	}
@@ -684,7 +696,7 @@ const server = http.createServer(async (req, res) => {
 				.map(f => ({ file: f, url: "/reports/" + encodeURIComponent(f), at: fs.statSync(path.join(REPORT_DIR, f)).mtimeMs }))
 				.sort((a, b) => b.at - a.at).slice(0, 100);
 		} catch {}
-		const open = Object.values(sessions).map(s => ({ conn: s.conn, platform: s.platform, label: s.label, startedAt: s.startedAt, comments: s.messages.filter(m => !m.event).length }));
+		const open = Object.values(sessions).map(s => ({ conn: s.conn, platform: s.platform, label: s.label, startedAt: s.startedAt, comments: s.messages.filter(m => !m.event).length, reportAt: endTimers[s.conn] ? reportDueAt[s.conn] : null }));
 		return json(res, 200, { reports: list, open });
 	}
 
@@ -692,7 +704,7 @@ const server = http.createServer(async (req, res) => {
 	if (url.pathname === "/api/products" || url.pathname === "/api/products/pin" || url.pathname === "/api/products/unpin") {
 		const shp = Object.values(conns).find(c => c.platform === "shopee");
 		const sessionId = shp && parseSession(shp.target);
-		if (!sessionId) return json(res, 400, { error: "Isi link live Shopee di kartu Shopee dulu — daftar produk diambil dari keranjang live Shopee." });
+		if (!sessionId) return json(res, 400, { error: "Shopee belum tersambung. Mulai live di Shopee Live Studio, atau sambungkan manual lewat 🔌 Koneksi. Daftar produk diambil dari keranjang live Shopee." });
 		try {
 			if (req.method === "POST") {
 				const body = await readBody(req);
@@ -715,6 +727,9 @@ const server = http.createServer(async (req, res) => {
 					var ttUnpaired = !!tt.unpaired;
 					tiktokPinCmd = tt.target || tt.targetId ? { id: Date.now(), no: it.no, name: it.name, target: tt.target || "", targets: tt.targets || [], targetId: tt.targetId || "", at: Date.now() } : null;
 					if (tt.target) expectedPin.tiktok = tt.target;
+					// What the TikTok side of this pin needs, so every open dashboard can say it plainly.
+					expectedPin.tiktokNames = tt.targets || [];
+					expectedPin.tiktokState = ttUnpaired ? "unpaired" : ttSkip ? "skip" : "sent";
 					// Facebook: the Page comments the product on its live (no product pin exists there).
 					var fb = null;
 					if (process.env.FB_PIN_COMMENT !== "0" && facebookLiveId()) {
@@ -731,7 +746,7 @@ const server = http.createServer(async (req, res) => {
 				saveProducts(productCache.items);
 			}
 			if (Date.now() - shownCache.at > 4000) shownCache = { at: Date.now(), item: await getShownItem(sessionId).catch(() => null) };
-			return json(res, 200, { sessionId, items: productCache.items, shown: shownCache.item, expected: expectedPin });
+			return json(res, 200, { sessionId, items: productCache.items, shown: shownCache.item, expected: expectedPin, tiktokCover: tiktokPinCoverage() });
 		} catch (e) {
 			return json(res, 400, { error: "Shopee: " + e.message });
 		}
