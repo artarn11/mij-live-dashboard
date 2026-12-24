@@ -15,7 +15,9 @@ button{font:inherit;cursor:pointer}
 .top a{color:#fff;text-decoration:none;border:1px solid #444;border-radius:8px;padding:5px 12px;font-size:13px}
 .kpis{display:flex;gap:22px;font-size:12px;color:#bbb}
 .kpis b{display:block;color:#fff;font-size:16px}
-.wrap{display:flex;padding:12px;height:calc(100vh - 56px)}
+body{display:flex;flex-direction:column}
+.top,.offline{flex:none}
+.wrap{display:flex;padding:12px;flex:1;min-height:0}
 #cP{flex:0 0 var(--w1,32%);min-width:0}
 #cM{flex:1 1 0;min-width:300px}
 #cA{flex:0 0 var(--w3,25%);min-width:0}
@@ -33,6 +35,9 @@ body.dragging .stage video{pointer-events:none}
 .colh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;font-weight:700;font-size:16px}
 .colh .sub{font-weight:500;color:var(--muted);font-size:13px}
 .colh .sp{flex:1}
+.colh button{font-size:13px;font-weight:500}
+.prow .price{white-space:normal}
+.prow .price s{display:inline-block}
 /* products */
 .search{margin:0 16px 10px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;width:calc(100% - 32px)}
 .plist{overflow-y:auto;overflow-x:hidden;padding:0 12px 12px;flex:1}
@@ -41,7 +46,8 @@ body.dragging .stage video{pointer-events:none}
 .prow.pinned{background:var(--teal-bg);border-color:#9fdcd8}
 .pno{width:36px;height:36px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-weight:600;background:#fff}
 .prow img{width:60px;height:60px;border-radius:6px;object-fit:cover;background:#eee}
-.pname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pname{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.pcard .pname{-webkit-line-clamp:1}
 .tag{display:inline-block;background:var(--red-bg);color:var(--red);font-size:12px;padding:1px 6px;border-radius:3px;margin:4px 0}
 .price{font-size:16px;font-weight:600;white-space:nowrap}
 .price s{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
@@ -49,8 +55,12 @@ body.dragging .stage video{pointer-events:none}
 .pfoot:empty{display:none}
 .pfoot .sp{flex:1}
 .btn-pin{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:7px 14px;font-weight:600;white-space:nowrap}
+.btn-pin:disabled{opacity:.55;cursor:default}
+.btn-unpin:disabled{opacity:.55;cursor:default}
 .btn-unpin{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;white-space:nowrap}
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;max-width:100%;overflow-wrap:anywhere}
+button.badge{border:0;text-decoration:underline}
+.badge.skip{background:#eef0f2;color:var(--muted)}
 .badge.ok{background:#d9f5ea;color:#0a8a5a}
 .badge.wait{background:#fff3d6;color:#a06a00}
 .badge.no{background:#ffe3e3;color:#c22}
@@ -114,7 +124,13 @@ body.dragging .stage video{pointer-events:none}
 .ac .pi{width:14px;height:14px;flex:none;opacity:.8}
 .ac .tm{flex:none;font-size:11.5px;color:#9a9ea6}
 .ac .av img{width:100%;height:100%;object-fit:cover}
-.toast{position:fixed;right:16px;bottom:16px;background:#111;color:#fff;border-radius:10px;padding:12px 16px;max-width:420px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.toasts{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:calc(100vw - 32px)}
+.toast a{color:#7fe0db;margin-left:8px;font-weight:600}
+.offline{background:var(--red);color:#fff;padding:9px 20px;font-weight:600;text-align:center}
+.offline a{color:#fff}
+.offline[hidden],.top a[hidden]{display:none}
+.empty-act{display:flex;flex-direction:column;gap:12px;align-items:center}
+.toast{background:#111;color:#fff;border-radius:10px;padding:12px 16px;max-width:420px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .rmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
 .rmodal[hidden]{display:none}
 .rbox{background:#fff;border-radius:14px;width:min(640px,100%);max-height:84vh;overflow:auto;padding:18px 20px}
@@ -125,13 +141,13 @@ body.dragging .stage video{pointer-events:none}
 .rrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rrow a.nm{color:var(--text);text-decoration:none;font-weight:600}
 .rrow a.nm:hover{color:var(--teal)}
-.rrow .t{font-size:12px;color:var(--muted);flex:none}
+.rrow .t{font-size:12px;color:var(--muted);flex:0 1 auto}
 .rrow.live{background:var(--teal-bg);border-color:#9fdcd8}
 .dot{width:8px;height:8px;border-radius:9px;background:var(--red);flex:none}
 .crow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
 .crow img{width:28px;height:28px}
 .crow .ct{font-weight:600}
-.crow .cs{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crow .cs{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .crow .cs.live{color:#0a8a5a}.crow .cs.err{color:#c22}
 .crow input{grid-column:2/-1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:100%}
 .crow .cb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -140,8 +156,9 @@ body.dragging .stage video{pointer-events:none}
 .addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 #connSum{font-size:11px;background:#0a8a5a;border-radius:999px;padding:0 6px;margin-left:2px}
 #connSum:empty{display:none}
-@media (max-width:820px){.wrap{flex-direction:column;gap:12px;height:auto}.gut,.hgut{display:none}#cP,#cA{flex:none}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
+@media (max-width:820px){.top{height:auto;flex-wrap:wrap;gap:8px;padding:10px 12px}.top .sp{flex-basis:100%;height:0}#resetLayout{display:none}body{display:block}.wrap{flex-direction:column;gap:12px}#cM{flex:none;min-width:0}.gut,.hgut{display:none}#cP,#cA{flex:none}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
 </style>
+<link rel="stylesheet" href="studio-setup.css">
 </head>
 <body>
 <div class="top">
@@ -152,10 +169,12 @@ body.dragging .stage video{pointer-events:none}
 	<button id="connBtn" title="Sambungkan / putuskan akun TikTok, Shopee, Facebook">🔌 Koneksi <span id="connSum"></span></button>
 	<button id="repBtn" title="Laporan setiap live (komentar, pertanyaan, penjualan) + export">📄 Laporan &amp; Export</button>
 	<a href="sop.html" target="_blank" rel="noopener">SOP</a>
+	<a id="logoutBtn" href="/logout" hidden>Keluar</a>
 </div>
+<div class="offline" id="offline" role="alert" hidden></div>
 <div class="wrap">
 	<section class="col" id="cP">
-		<div class="colh">Produk <span class="sub" id="pCount"></span><span class="sp"></span><button class="btn-unpin" id="refresh" title="Muat ulang keranjang Shopee">↻</button></div>
+		<div class="colh">Produk <span class="sub" id="pCount"></span><span class="sp"></span><button class="btn-unpin" id="mapOpen" title="Pasangkan produk Shopee dengan produk TikTok yang sama">🔗 Cocokkan TikTok <span id="mapTodo"></span></button><button class="btn-unpin" id="refresh" title="Muat ulang keranjang Shopee">↻</button></div>
 		<input class="search" id="search" placeholder="Cari nomor atau nama produk">
 		<div class="plist" id="plist"></div>
 	</section>
@@ -181,7 +200,11 @@ body.dragging .stage video{pointer-events:none}
 	<div class="sub" style="color:var(--muted);font-size:13px">TikTok: isi username. Shopee: otomatis dari helper Shopee di PC live. Facebook: kosongkan = live Page Paradise otomatis.</div>
 	<div id="connList" style="margin-top:12px"></div>
 	<div class="addrow"><button class="btn-unpin" id="addTikTok">+ Tambah akun TikTok</button></div>
+	<h3>Izin akun</h3>
+	<div class="sub" style="color:var(--muted);font-size:13px">Cukup sekali per akun. Ulangi kalau muncul pesan token habis atau ditolak.</div>
+	<div id="authList" style="margin-top:8px"></div>
 </div></div>
+<div class="toasts" id="toasts" role="status"></div>
 <div class="rmodal" id="repModal" hidden><div class="rbox">
 	<h2>📄 Laporan &amp; Export <button class="x" id="repClose" title="Tutup">×</button></h2>
 	<div class="sub" style="color:var(--muted);font-size:13px">Laporan dibuat otomatis tiap live selesai: semua komentar (bisa Unduh CSV / PDF), pertanyaan, produk yang di-pin, dan angka penjualan Shopee.</div>
@@ -189,19 +212,20 @@ body.dragging .stage video{pointer-events:none}
 	<h3>Laporan live yang sudah selesai</h3><div id="repList"></div>
 </div></div>
 <script src="vendor/hls.min.js"></script>
+<script src="studio-setup.js"></script>
 <script>
 (() => {
 	const $ = id => document.getElementById(id);
 	const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
 	const ICON = { tiktok: "icons/tiktok.png", shopee: "icons/shopee.png", facebook: "icons/facebook.png" };
 	const LABEL = { tiktok: "TikTok", shopee: "Shopee", facebook: "Facebook" };
-	const QRE = /\?|\b(harga|berapa|brp|ready|stok|stock|ongkir|cod|ukuran|size|warna|kapan|link|keranjang|promo|diskon|voucher|garansi|original|ori)\b/i;
+	const QRE = /\?|\b(harga|berapa|brp|ready|stok|stock|ongkir|cod|ukuran|size|warna|kapan|link|keranjang|promo|diskon|voucher|garansi|original|ori|bisa|gimana|gmn|bagaimana|apa|apakah|mana|kenapa|cocok|beda|bedanya)\b|\b(nggak|ngga|enggak|gak|ga|gk)(\s+(ya|yah|kak|ka|min|bang|bg|gan|om|sih))*\s*$/i;
 	const fmtRp = n => n == null || isNaN(n) ? "–" : "Rp" + Math.round(Number(n)).toLocaleString("id-ID");
-	// Short money: Rp1.9M, Rp250K, Rp1.2B (one decimal, rounded down).
-	const fmtRpShort = n => { if (n == null || isNaN(n)) return "–"; n = Number(n); const u = [[1e9, "B"], [1e6, "M"], [1e3, "K"]].find(([d]) => Math.abs(n) >= d); if (!u) return "Rp" + Math.round(n); const v = Math.floor(n / u[0] * 10) / 10; return "Rp" + (v % 1 ? v.toFixed(1) : String(v)) + u[1]; };
+	// Short money the Indonesian way: Rp1,9 jt, Rp250 rb, Rp1,2 M (miliar); one decimal, rounded down.
+	const fmtRpShort = n => { if (n == null || isNaN(n)) return "–"; n = Number(n); const u = [[1e9, "M"], [1e6, "jt"], [1e3, "rb"]].find(([d]) => Math.abs(n) >= d); if (!u) return "Rp" + Math.round(n); const v = Math.floor(n / u[0] * 10) / 10; return "Rp" + v.toLocaleString("id-ID") + " " + u[1]; };
 	const fmtNum = n => n == null || isNaN(n) ? "–" : Number(n).toLocaleString("id-ID");
 	const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-	const conns = {}; let products = [], shown = null, expected = null, filter = "all", active = localStorage.getItem("studioActive") || "";
+	const conns = {}; let products = [], cover = null, pinning = null, shown = null, expected = null, filter = "all", active = localStorage.getItem("studioActive") || "";
 	// ---- resizable layout: drag the gutters; saved per browser
 	const LKEY = "studioLayout";
 	let lay = {}; try { lay = JSON.parse(localStorage.getItem(LKEY) || "{}"); } catch {}
@@ -231,28 +255,51 @@ body.dragging .stage video{pointer-events:none}
 
 	const msgs = []; let nCom = 0, nQ = 0, hls = null, stageKey = "";
 
-	function toast(t, ms = 6000) { const d = el("div", "toast"); d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), ms); }
+	function toast(t, ms = 6000, link) {
+		const d = el("div", "toast", t);
+		if (link) { const a = el("a", null, link.text); a.href = link.href; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); }
+		$("toasts").appendChild(d); setTimeout(() => d.remove(), ms);
+	}
+	const openConns = () => { $("connModal").hidden = false; renderConns(); setup.refreshAuth(); };
+	const setup = window.studioSetup({ toast, conns });
+	function connectPrompt(cls, text) {
+		const d = el("div", cls + " empty-act"); d.appendChild(el("div", null, text));
+		const b = el("button", "btn-pin", "🔌 Sambungkan akun"); b.onclick = openConns; d.appendChild(b);
+		return d;
+	}
 
 	// ---- TikTok pin check: compare what LIVE Manager says is pinned with what we asked to pin
 	function tiktokState() {
 		const tt = Object.values(conns).filter(c => c.platform === "tiktok" && c.state === "live");
 		if (!expected || !tt.length) return null;
 		return tt.map(c => {
-			const p = c.pinned, want = [expected.tiktok, expected.name].filter(Boolean).map(norm);
+			const p = c.pinned, want = [expected.tiktok, ...(expected.tiktokNames || []), expected.name].filter(Boolean).map(norm);
 			const got = p ? norm(p.title) : "";
 			const ok = !!(p && p.at >= expected.at - 120000 && got && want.some(w => w && (w.startsWith(got.slice(0, 40)) || got.startsWith(w.slice(0, 40)))));
-			return { label: c.label || "TikTok", multi: tt.length > 1, ok, secs: Math.round((Date.now() - expected.at) / 1000) };
+			const secs = Math.round((Date.now() - expected.at) / 1000), who = tt.length > 1 ? c.label || "TikTok" : "TikTok";
+			const acc = "@" + String(c.target || c.label || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?tiktok\.com\//, "").replace(/^@/, "").split(/[/?#]/)[0];
+			const failed = expected.tiktokFailed || {}, err = failed[acc] || failed[""];
+			if (ok) return { cls: "ok", text: `${who} ✓` };
+			if (expected.tiktokState === "skip") return { cls: "skip", text: `${who}: produk tidak ada di TikTok` };
+			if (expected.tiktokState === "unpaired") return { cls: "no", text: `${who}: pin manual, belum dipasangkan`, pair: true };
+			if (err) return { cls: "no", text: `${who}: gagal, pin manual`, title: err };
+			if (cover && cover.missing.includes(acc)) return { cls: "no", text: `${who}: pin manual, ekstensi tidak aktif` };
+			if (secs > 60) return { cls: "no", text: `${who}: belum ter-pin, cek di TikTok` };
+			return { cls: "wait", text: `${who}: sedang di-pin… ${secs} dtk` };
 		});
 	}
 
 	// ---- products (Shopee live cart)
 	async function loadProducts(refresh) {
 		const r = await fetch("/api/products" + (refresh ? "?refresh=1" : "")).then(x => x.json()).catch(() => ({ error: "Server tidak merespons" }));
-		if (r.error) { $("plist").replaceChildren(el("div", "cm", r.error)); return; }
-		products = r.items || []; shown = r.shown; if (r.expected) expected = r.expected;
+		if (r.error) { $("plist").replaceChildren(/^Shopee belum tersambung/.test(r.error) ? connectPrompt("cm", r.error) : el("div", "cm", r.error)); return; }
+		if ((r.items || []).length !== products.length) setup.loadMap(); // new cart: refresh the "belum dipasangkan" count
+		products = r.items || []; shown = r.shown; cover = r.tiktokCover || null; if (r.expected) expected = r.expected;
 		renderProducts(); renderStage();
 	}
 	function productRow(it, isPinned) {
+		const asked = expected && String(expected.id) === String(it.id); // last product pinned from the dashboard
+		const refused = asked && expected.shopeeFailed && !isPinned;
 		const row = el("div", "prow" + (isPinned ? " pinned" : ""));
 		row.appendChild(el("div", "pno", String(it.no)));
 		const im = el("img"); im.src = it.image || ""; im.alt = ""; im.referrerPolicy = "no-referrer"; row.appendChild(im);
@@ -265,11 +312,16 @@ body.dragging .stage video{pointer-events:none}
 		if (isPinned) {
 			f.appendChild(el("span", "badge pin", "📌 Pinned"));
 			f.appendChild(el("span", "badge ok", "Shopee ✓"));
-			(tiktokState() || []).forEach(t => f.appendChild(el("span", "badge " + (t.ok ? "ok" : t.secs > 60 ? "no" : "wait"), `${t.multi ? t.label : "TikTok"} ${t.ok ? "✓" : "⏳ " + t.secs + " dtk"}`)));
 		}
+		if (refused) f.appendChild(el("span", "badge no", "Shopee: ditolak, pin manual di Live Studio"));
+		if (asked && (isPinned || refused)) (tiktokState() || []).forEach((t, i) => {
+			const s = el("span", "badge " + t.cls, t.text); if (t.title) s.title = t.title; f.appendChild(s);
+			if (t.pair && !i) { const p = el("button", "badge skip", "Pasangkan"); p.onclick = () => setup.openMap(it.name); f.appendChild(p); }
+		});
 		if (f.children.length) info.appendChild(f);
 		row.appendChild(info);
-		const b = el("button", isPinned ? "btn-unpin" : "btn-pin", isPinned ? "Pin lagi" : "📌 Pin");
+		const b = el("button", isPinned ? "btn-unpin" : "btn-pin", pinning === it.id ? "Mem-pin…" : isPinned ? "Pin lagi" : "📌 Pin");
+		b.disabled = pinning != null;
 		b.onclick = () => pin(it);
 		row.appendChild(b);
 		return row;
@@ -280,12 +332,19 @@ body.dragging .stage video{pointer-events:none}
 		const pinnedId = shown && String(shown.id);
 		const list = products.filter(it => !words.length || words.every(w => norm(it.name).includes(w) || String(it.no) === w));
 		const pinned = list.find(it => String(it.id) === pinnedId);
+		const refused = expected?.shopeeFailed ? list.find(it => it !== pinned && String(it.id) === String(expected.id)) : null;
 		const rows = [];
+		if (refused) rows.push(productRow(refused, false));
 		if (pinned) rows.push(productRow(pinned, true));
-		list.forEach(it => { if (it !== pinned) rows.push(productRow(it, false)); });
+		list.forEach(it => { if (it !== pinned && it !== refused) rows.push(productRow(it, false)); });
 		$("plist").replaceChildren(...rows);
 	}
 	async function pin(it) {
+		if (pinning != null) return; // one pin at a time: a second click would pin and comment twice
+		pinning = it.id; renderProducts();
+		try { await sendPin(it); } finally { pinning = null; renderProducts(); }
+	}
+	async function sendPin(it) {
 		const r = await fetch("/api/products/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ item_id: it.id }) }).then(x => x.json()).catch(() => ({ error: "Server tidak merespons" }));
 		if (r.error) return toast("Gagal pin: " + r.error, 9000);
 		if (r.expected) expected = r.expected;
@@ -293,10 +352,13 @@ body.dragging .stage video{pointer-events:none}
 		if (r.shopeeError) {
 			await new Promise(ok => setTimeout(ok, 1500));
 			const p = await fetch("/api/products?shown=1").then(x => x.json()).catch(() => null);
-			if (p?.shown && String(p.shown.id) === String(it.id)) r.shopeeError = null;
+			if (p?.shown && String(p.shown.id) === String(it.id)) { r.shopeeError = null; if (expected) delete expected.shopeeFailed; }
 		}
-		toast((r.shopeeError ? `⚠️ #${it.no}: ${r.shopeeError}.` : `📌 #${it.no} di-pin di Shopee.`) + (r.tiktokUnpaired ? " TikTok: belum dipasangkan, pin manual." : r.tiktokExt ? " TikTok: ekstensi sedang pin…" : "") + (r.fb?.error ? " Facebook gagal komentar: " + r.fb.error : ""));
-		loadProducts();
+		const missing = r.tiktokCover?.missing || [], ready = r.tiktokCover?.ready || [];
+		const tiktokMsg = !r.tiktokCover?.live?.length ? "" : r.tiktokUnpaired ? " TikTok: belum dipasangkan, pin manual." : r.tiktokSkip ? " TikTok: produk ini tidak ada di TikTok."
+			: (ready.length ? " TikTok: ekstensi sedang pin…" : "") + (missing.length ? ` TikTok ${missing.join(", ")}: ekstensi tidak aktif, pin manual.` : "");
+		toast((r.shopeeError ? `⚠️ #${it.no}: ${r.shopeeError}.` : `📌 #${it.no} di-pin di Shopee.`) + tiktokMsg + (r.fb?.error ? " Facebook gagal komentar: " + r.fb.error : ""), r.shopeeError || r.tiktokUnpaired || missing.length || r.fb?.error ? 15000 : 6000);
+		await loadProducts();
 	}
 	$("search").oninput = renderProducts;
 	$("refresh").onclick = () => loadProducts(true);
@@ -327,7 +389,7 @@ body.dragging .stage video{pointer-events:none}
 			stageKey = key;
 			if (hls) { hls.destroy(); hls = null; }
 			st.replaceChildren();
-			if (!c) { st.appendChild(el("div", "msg", "Belum ada live yang tersambung.")); return; }
+			if (!c) { st.appendChild(connectPrompt("msg", "Belum ada live yang tersambung.")); return; }
 			const p = c.preview;
 			if (p && p.type === "hls" && p.src && window.Hls && Hls.isSupported()) {
 				const v = el("video"); v.muted = true; v.autoplay = true; v.playsInline = true; st.appendChild(v);
@@ -452,7 +514,7 @@ body.dragging .stage video{pointer-events:none}
 			const btns = el("div", "cb");
 			const inp = el("input"); inp.placeholder = PH[c.platform] || ""; inp.value = editing[id] ?? (c.target || ""); inp.oninput = () => editing[id] = inp.value;
 			const go = el("button", c.platform === "shopee" ? "btn-unpin" : "btn-pin", c.platform === "shopee" ? "Sambung manual" : on ? "Sambung ulang" : "Sambungkan");
-			if (c.platform === "shopee") info.appendChild(el("div", "cs", "Otomatis lewat helper Shopee di PC live — begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
+			if (c.platform === "shopee" && c.state !== "waiting") info.appendChild(el("div", "cs", "Otomatis lewat helper Shopee di PC live — begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
 			go.onclick = () => { post("/api/connect", { id, target: inp.value.trim() }); delete editing[id]; };
 			inp.onkeydown = e => { if (e.key === "Enter") go.click(); };
 			btns.appendChild(go);
@@ -462,7 +524,7 @@ body.dragging .stage video{pointer-events:none}
 			return r;
 		}));
 	}
-	$("connBtn").onclick = () => { $("connModal").hidden = false; renderConns(); };
+	$("connBtn").onclick = openConns;
 	$("connClose").onclick = () => { $("connModal").hidden = true; };
 	$("connModal").addEventListener("click", e => { if (e.target.id === "connModal") $("connModal").hidden = true; });
 	document.addEventListener("keydown", e => { if (e.key === "Escape") $("connModal").hidden = true; });
@@ -479,7 +541,7 @@ body.dragging .stage video{pointer-events:none}
 	async function loadReps() {
 		const r = await fetch("/api/reports").then(x => x.json()).catch(() => ({ reports: [], open: [] }));
 		const open = r.open || [];
-		const rows = open.map(o => { const d = el("div", "rrow live"); d.append(el("span", "dot"), el("span", "nm", `${PN[o.platform] || o.platform} · ${o.label}`), el("span", "t", `mulai ${new Date(o.startedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · ${o.comments} komentar`)); const b = el("button", "btn-pin", "Export"); b.onclick = () => exportNow({ id: o.conn }); d.appendChild(b); return d; });
+		const rows = open.map(o => { const d = el("div", "rrow live"); d.append(el("span", "dot"), el("span", "nm", `${PN[o.platform] || o.platform} · ${o.label}`), el("span", "t", `mulai ${new Date(o.startedAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · ${o.comments} komentar` + (o.reportAt ? ` · live selesai, laporan otomatis jam ${new Date(o.reportAt).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}` : ""))); const b = el("button", "btn-pin", "Export"); b.onclick = () => exportNow({ id: o.conn }); d.appendChild(b); return d; });
 		if (open.length > 1) { const d = el("div", "rrow"); d.append(el("span", "nm", "Semua live digabung"), el("span", "t", open.reduce((a, o) => a + o.comments, 0) + " komentar")); const b = el("button", "btn-unpin", "Export gabungan"); b.onclick = () => exportNow({}); d.appendChild(b); rows.push(d); }
 		$("repOpen").replaceChildren(...(rows.length ? rows : [el("div", "sub", "Tidak ada live yang sedang tercatat.")]));
 		const list = (r.reports || []).map(f => { const d = el("div", "rrow"); const a = el("a", "nm", repName(f.file)); a.href = f.url; a.target = "_blank"; a.rel = "noopener"; d.append(a, el("span", "t", "dibuat " + new Date(f.at).toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }))); return d; });
@@ -491,22 +553,46 @@ body.dragging .stage video{pointer-events:none}
 	document.addEventListener("keydown", e => { if (e.key === "Escape") $("repModal").hidden = true; });
 
 	// ---- live updates
+	const seen = new Set();
+	const once = m => { const k = m.source + "|" + (m.id || [m.at, m.name, m.text, m.event, m.gift].join("|")); if (seen.has(k)) return false; if (seen.size > 20000) seen.clear(); seen.add(k); return true; };
+	let offTimer = null;
+	function online() { clearTimeout(offTimer); offTimer = null; $("offline").hidden = true; }
+	function offline() {
+		if (offTimer) return;
+		// Short reconnects are normal; only warn when it lasts.
+		offTimer = setTimeout(async () => {
+			const expired = await fetch("/api/auth").then(r => r.status === 401).catch(() => false);
+			if (!offTimer) return;
+			$("offline").replaceChildren(expired ? "Sesi login habis. " : "⚠️ Koneksi ke server dashboard putus. Chat dan pin berhenti; menyambung ulang otomatis…");
+			if (expired) { const a = el("a", null, "Masuk lagi"); a.href = "/login"; $("offline").appendChild(a); }
+			$("offline").hidden = false;
+		}, 3000);
+	}
+	function listen() {
 	const es = new EventSource("/events");
+	es.onopen = online;
+	// The browser retries by itself, except after an HTTP error (server restarting behind nginx).
+	es.onerror = () => { offline(); if (es.readyState === 2) setTimeout(listen, 5000); };
 	es.addEventListener("init", e => {
 		const d = JSON.parse(e.data);
 		Object.keys(conns).forEach(k => delete conns[k]);
 		(d.connections || []).forEach(c => conns[c.id] = c);
-		if (!msgs.length) (d.history || []).forEach(m => addMessage(m, false));
+		(d.history || []).filter(once).forEach(m => addMessage(m, false)); // after a reconnect: only what was missed
 		renderTabs(); renderStage(); renderConns();
 	});
-	es.addEventListener("status", e => { const s = JSON.parse(e.data); const was = conns[s.id]?.state; conns[s.id] = s; if (was !== s.state) renderTabs(); renderStage(); renderConns(); if (s.platform === "tiktok") renderProducts(); });
+	es.addEventListener("status", e => { const s = JSON.parse(e.data); const was = conns[s.id]?.state; conns[s.id] = s; if (was !== s.state) renderTabs();
+		if (was === "live" && s.state === "ended") toast(`Live ${s.label || LABEL[s.platform]} selesai. Laporan dibuat otomatis sekitar 5 menit lagi.`, 15000);
+		 renderStage(); renderConns(); if (s.platform === "tiktok") renderProducts(); });
 	es.addEventListener("removed", e => { delete conns[JSON.parse(e.data).id]; renderTabs(); renderStage(); renderConns(); });
-	es.addEventListener("message", e => addMessage(JSON.parse(e.data)));
+	es.addEventListener("message", e => { const m = JSON.parse(e.data); if (once(m)) addMessage(m); });
 	const shortQuoted = t => String(t).replace(/“([^”]*)”/g, (_, q) => { const w = q.replace(/[|–—-]+/g, " ").trim().split(/\s+/).filter(Boolean); return "“" + w.slice(0, 4).join(" ") + (w.length > 4 ? "…" : "") + "”"; });
 	es.addEventListener("notice", e => toast(shortQuoted(JSON.parse(e.data).text), 9000));
-	es.addEventListener("report", e => { const r = JSON.parse(e.data); toast(`📄 Laporan ${r.label} tersimpan (${r.comments} komentar) — buka di Laporan & Export.`, 15000); if (!$("repModal").hidden) loadReps(); });
+	es.addEventListener("report", e => { const r = JSON.parse(e.data); toast(`📄 Laporan ${r.label} tersimpan (${r.comments} komentar).`, 15000, { href: r.url, text: "Buka laporan" }); if (!$("repModal").hidden) loadReps(); });
 	es.addEventListener("shopee-frame", e => { lastFrameAt = JSON.parse(e.data).at; showFrame(lastFrameAt); });
 	es.addEventListener("pin", e => { const d = JSON.parse(e.data); expected = d.expected; loadProducts(); });
+	}
+	listen();
+	fetch("/api/auth").then(r => r.json()).then(r => { $("logoutBtn").hidden = !r.enabled; }).catch(() => {});
 	loadProducts();
 	setInterval(loadProducts, 15000);
 	setInterval(() => { if (expected) renderProducts(); }, 5000);
