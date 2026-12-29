@@ -761,7 +761,7 @@ const server = http.createServer(async (req, res) => {
 		if (r.choose) {
 			const list = r.choose.map(p => `<a class="b" href="/api/facebook/pick?conn=${encodeURIComponent(conn)}&id=${encodeURIComponent(p.id)}">${p.name.replace(/[<>&"]/g, "")}</a>`).join("");
 			res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-			return res.end(`<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><body style="font:15px system-ui;background:#0e0f11;color:#eee;padding:40px"><h2>Pilih Page yang dipakai live</h2>`
+			return res.end(`<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width, initial-scale=1"><body style="font:15px 'Helvetica Neue',Helvetica,Arial,sans-serif;background:#0e0f11;color:#eee;padding:40px"><h2>Pilih Page yang dipakai live</h2>`
 				+ `<style>.b{display:block;margin:8px 0;padding:12px 16px;background:#22262b;border-radius:10px;color:#fff;text-decoration:none;max-width:420px}.b:hover{background:#2c3138}input{width:100%;max-width:420px;box-sizing:border-box;padding:11px 14px;border-radius:10px;border:1px solid #333;background:#16181b;color:#eee;font:inherit;margin-bottom:6px}p{color:#9a978f;max-width:520px}</style>`
 				+ `<input id=q placeholder="Cari nama Page… (mis. paradise)" autofocus><p>${r.choose.length} Page. Page tidak ada di daftar? Login ulang dan di jendela Facebook klik <b>Edit akses / Pilih Page</b>, lalu centang Page itu.</p><div id=l>${list}</div>`
 				+ `<script>q.oninput=()=>{const v=q.value.toLowerCase();for(const a of l.children)a.style.display=a.textContent.toLowerCase().includes(v)?"":"none"}</script></body>`);
