@@ -89,6 +89,7 @@
 	<h3>Laporan live yang sudah selesai</h3><div id="repList"></div>
 </div></div>
 <script src="vendor/hls.min.js"></script>
+<script src="vendor/mpegts.js"></script>
 <script src="studio-setup.js"></script>
 <script>
 (() => {
@@ -137,7 +138,7 @@
 	showTheme();
 	$("mnav").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.body.dataset.v = b.dataset.v; [...$("mnav").children].forEach(x => x.classList.toggle("on", x === b)); };
 
-	const msgs = []; let nCom = 0, nQ = 0, hls = null, stageKey = "";
+	const msgs = []; let nCom = 0, nQ = 0, stopVideo = null, stageKey = "";
 
 	function toast(t, ms = 6000, link) {
 		const warn = /^(⚠️|❌)|gagal|tidak merespons|pin manual/i.test(t), d = el("div", "toast" + (warn ? " warn" : "")); d.append(icon(warn ? "triangle-alert" : "check"), el("div", null, t.replace(/^[^\p{L}\p{N}#]+/u, "")));
@@ -264,19 +265,53 @@
 		if (c.platform === "shopee" && shown) { const p = Number(shown.price), o = Number(shown.original); return { no: shown.no, title: shown.name, promo: o > p ? `LIVE only ${Math.round((1 - p / o) * 100)}% off` : "", price: fmtRp(p), original: o > p ? fmtRp(o) : "", image: shown.image, src: "dari Shopee" }; }
 		return null;
 	}
+	function noVideo(text, link) {
+		const d = el("div", "msg empty-act"); d.appendChild(el("div", null, text));
+		if (link) { const a = el("a", "btn-unpin", /tiktok\.com/.test(link) ? "Buka di TikTok" : "Buka live"); a.href = link; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); }
+		return d;
+	}
+	// TikTok gives HLS for some lives and only FLV for others (e.g. started from a phone).
+	function playVideo(st, p) {
+		const v = el("video"), key = stageKey; v.muted = true; v.autoplay = true; v.playsInline = true; st.appendChild(v);
+		let player = null, tries = 0, timer = null, over = false;
+		const stop = () => { clearTimeout(timer); timer = null; if (player) { try { player.destroy(); } catch {} player = null; } };
+		const drop = text => { over = true; stop(); v.replaceWith(noVideo(text, p.link)); snd.remove(); };
+		const fail = () => {
+			if (over || timer || key !== stageKey) return;
+			stop();
+			if (++tries > 5) return drop("Video live belum bisa diputar. Chat dan pin tetap jalan.");
+			timer = setTimeout(() => { timer = null; start(); }, 3000);
+		};
+		v.addEventListener("playing", () => { tries = 0; });
+		function start() {
+			if (p.type === "hls" && window.Hls && Hls.isSupported()) {
+				player = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10, startLevel: 0 });
+				player.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) fail(); });
+				player.loadSource(p.src); player.attachMedia(v);
+			} else if (p.type === "hls" && v.canPlayType("application/vnd.apple.mpegurl")) { v.src = p.src; v.onerror = fail; } // iPhone
+			else if (p.type === "flv" && window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+				player = mpegts.createPlayer({ type: "flv", isLive: true, url: new URL(p.src, location.href).href }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+				player.on(mpegts.Events.ERROR, fail); player.on(mpegts.Events.LOADING_COMPLETE, fail);
+				player.attachMediaElement(v); player.load();
+			} else return drop("Browser ini tidak bisa memutar video live ini.");
+			v.play().catch(() => {});
+		}
+		const snd = el("button", "arrow snd"), mute = () => { snd.replaceChildren(icon(v.muted ? "volume-x" : "volume-2")); snd.setAttribute("aria-label", v.muted ? "Nyalakan suara" : "Matikan suara"); };
+		mute(); snd.onclick = () => { v.muted = !v.muted; mute(); }; st.appendChild(snd);
+		stopVideo = () => { over = true; stop(); };
+		start();
+	}
 	function renderStage() {
 		const id = activeId(), c = conns[id], st = $("stage");
 		const key = id + "|" + (c?.preview?.src || c?.preview?.type || "");
 		if (key !== stageKey) {
 			stageKey = key;
-			if (hls) { hls.destroy(); hls = null; }
+			if (stopVideo) { stopVideo(); stopVideo = null; }
 			st.replaceChildren(); $("dock").replaceChildren();
 			if (!c) { st.appendChild(connectPrompt("msg", "Belum ada live yang tersambung.")); return; }
 			const p = c.preview;
-			if (p && p.type === "hls" && p.src && window.Hls && Hls.isSupported()) {
-				const v = el("video"); v.muted = true; v.autoplay = true; v.playsInline = true; st.appendChild(v);
-				hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10, startLevel: 0 }); hls.loadSource(p.src); hls.attachMedia(v); v.play().catch(() => {});
-				const snd = el("button", "arrow snd"), mute = () => { snd.replaceChildren(icon(v.muted ? "volume-x" : "volume-2")); snd.setAttribute("aria-label", v.muted ? "Nyalakan suara" : "Matikan suara"); }; mute(); snd.onclick = () => { v.muted = !v.muted; mute(); }; st.appendChild(snd);
+			if (p?.src && (p.type === "hls" || p.type === "flv")) {
+				playVideo(st, p);
 			} else if (c.platform === "shopee") {
 				// Shopee's API gives no playable video: show the live cover + live numbers.
 				if (p?.src) {
@@ -287,7 +322,7 @@
 				if (Date.now() - lastFrameAt < 20000) showFrame(lastFrameAt);
 				st.appendChild(el("div", "shp-stats"));
 				if (p?.link) { const a = el("a", "shp-open", "Buka di Shopee"); a.href = p.link; a.target = "_blank"; a.rel = "noopener"; st.appendChild(a); }
-			} else st.appendChild(el("div", "msg", "Video live ini tidak bisa diputar di sini."));
+			} else st.appendChild(noVideo(c.platform === "tiktok" ? "TikTok belum membagikan video live ini. Dicoba lagi otomatis." : "Video live ini tidak bisa diputar di sini.", p?.link));
 			st.appendChild(el("span", "live", "LIVE"));
 			const eye = el("span", "viewers"); eye.append(icon("eye"), el("span")); st.appendChild(eye);
 			if (liveIds().length > 1) { const l = el("button", "arrow l"), r = el("button", "arrow r"); l.append(icon("chevron-left")); r.append(icon("chevron-right")); l.setAttribute("aria-label", "Live sebelumnya"); r.setAttribute("aria-label", "Live berikutnya"); l.onclick = () => step(-1); r.onclick = () => step(1); st.append(l, r); }
