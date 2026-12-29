@@ -14,7 +14,7 @@
 --red:#d81e45;--red-bg:#3a1620;--red-text:#ff9db1;--ok-bg:#12352a;--ok-text:#7fe0b0;--wait-bg:#3a2c0c;--wait-text:#f6cd76;
 --ask-bg:#30290f;--stage:#050c0c;--shadow:0 12px 40px rgba(0,0,0,.6)}
 html,body{margin:0;height:100%}
-body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:15px/1.45 "Fira Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:15px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
 [hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
