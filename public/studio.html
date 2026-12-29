@@ -4,211 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Studio Live MIJ</title>
-<style>
-*{box-sizing:border-box}
-:root{--bg:#f1f2f4;--panel:#fff;--line:#e3e5e8;--text:#161823;--muted:#757a83;--teal:#00a19b;--teal-bg:#e3f6f5;--red:#fe2c55;--red-bg:#ffecf0;--orange:#ee4d2d}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-button{font:inherit;cursor:pointer}
-.top{height:56px;background:#111;color:#fff;display:flex;align-items:center;gap:14px;padding:0 20px}
-.top b{font-size:18px}
-.top .sp{flex:1}
-.top a{color:#fff;text-decoration:none;border:1px solid #444;border-radius:8px;padding:5px 12px;font-size:13px}
-.kpis{display:flex;gap:22px;font-size:12px;color:#bbb}
-.kpis b{display:block;color:#fff;font-size:16px}
-body{display:flex;flex-direction:column}
-.top,.offline{flex:none}
-.wrap{display:flex;padding:12px;flex:1;min-height:0}
-#cP{flex:0 0 var(--w1,32%);min-width:0}
-#cM{flex:1 1 0;min-width:300px}
-#cA{flex:0 0 var(--w3,25%);min-width:0}
-#cA.hide,#gA.hide{display:none}
-.gut{flex:0 0 14px;cursor:col-resize;position:relative;touch-action:none}
-.gut::after{content:"";position:absolute;left:6px;top:42%;height:16%;width:3px;border-radius:3px;background:#c4c8ce;transition:.15s}
-.hgut{flex:0 0 12px;cursor:row-resize;position:relative;background:#111;touch-action:none}
-.hgut::after{content:"";position:absolute;top:4px;left:44%;width:12%;height:3px;border-radius:3px;background:#555;transition:.15s}
-.gut:hover::after,.gut.drag::after{background:var(--teal);top:0;height:100%}
-.hgut:hover::after,.hgut.drag::after{background:var(--teal);left:0;width:100%}
-body.dragging{user-select:none}
-body.dragging .stage video{pointer-events:none}
-.top button{background:transparent;color:#fff;border:1px solid #444;border-radius:8px;padding:5px 12px;font-size:13px}
-.col{background:var(--panel);border-radius:12px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.colh{display:flex;align-items:center;gap:10px;padding:14px 16px 10px;font-weight:700;font-size:16px}
-.colh .sub{font-weight:500;color:var(--muted);font-size:13px}
-.colh .sp{flex:1}
-.colh button{font-size:13px;font-weight:500}
-.prow .price{white-space:normal}
-.prow .price s{display:inline-block}
-/* products */
-.search{margin:0 16px 10px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;width:calc(100% - 32px)}
-.plist{overflow-y:auto;overflow-x:hidden;padding:0 12px 12px;flex:1}
-.prow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;display:grid;grid-template-columns:36px 60px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff}
-.prow>div:nth-child(3){min-width:0}
-.prow.pinned{background:var(--teal-bg);border-color:#9fdcd8}
-.pno{width:36px;height:36px;border:1px solid var(--line);border-radius:6px;display:grid;place-items:center;font-weight:600;background:#fff}
-.prow img{width:60px;height:60px;border-radius:6px;object-fit:cover;background:#eee}
-.pname{font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.pcard .pname{-webkit-line-clamp:1}
-.tag{display:inline-block;background:var(--red-bg);color:var(--red);font-size:12px;padding:1px 6px;border-radius:3px;margin:4px 0}
-.price{font-size:16px;font-weight:600;white-space:nowrap}
-.price s{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
-.pfoot{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
-.pfoot:empty{display:none}
-.pfoot .sp{flex:1}
-.btn-pin{background:var(--teal);color:#fff;border:0;border-radius:6px;padding:7px 14px;font-weight:600;white-space:nowrap}
-.btn-pin:disabled{opacity:.55;cursor:default}
-.btn-unpin:disabled{opacity:.55;cursor:default}
-.btn-unpin{background:#fff;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 12px;white-space:nowrap}
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:4px;max-width:100%;overflow-wrap:anywhere}
-button.badge{border:0;text-decoration:underline}
-.badge.skip{background:#eef0f2;color:var(--muted)}
-.badge.ok{background:#d9f5ea;color:#0a8a5a}
-.badge.wait{background:#fff3d6;color:#a06a00}
-.badge.no{background:#ffe3e3;color:#c22}
-.badge.pin{background:var(--teal);color:#fff}
-/* stage */
-.tabs{display:flex;gap:6px;padding:10px 12px;background:#111;flex-wrap:wrap}
-.tabs button{background:#2a2b30;color:#ddd;border:0;border-radius:999px;padding:5px 12px;font-size:13px;display:flex;gap:6px;align-items:center}
-.tabs button.on{background:#fff;color:#111;font-weight:600}
-.tabs img{width:16px;height:16px}
-.stage{position:relative;background:#000;height:var(--sh,46vh);min-height:140px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.stage video{height:100%;max-width:100%;object-fit:contain}
-.stage .msg{color:#aaa;padding:20px;text-align:center}
-.stage .live{position:absolute;left:10px;top:10px;background:var(--red);color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:4px}
-.stage .viewers{position:absolute;left:62px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:2px 8px;border-radius:4px}
-.stage .arrow{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.85);font-size:22px;z-index:3}
-.stage .arrow.l{left:10px}.stage .arrow.r{right:10px}
-.shp-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(18px) brightness(.45);transform:scale(1.15)}
-.shp-cover{position:relative;height:100%;max-width:100%;object-fit:contain}
-.shp-live{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1}
-.shp-live[hidden]{display:none}
-.shp-stats{position:absolute;left:12px;right:12px;top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;z-index:2}
-.shp-open{position:absolute;right:12px;top:10px;z-index:3;background:var(--orange);color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px}
-.shp-stats div{background:rgba(0,0,0,.55);backdrop-filter:blur(4px);border-radius:8px;padding:7px 10px;color:#fff}
-.shp-stats b{display:block;font-size:16px}
-.shp-stats span{font-size:12px;color:#aaa}
-.pcard{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:10px;padding:10px;display:flex;gap:12px;box-shadow:0 4px 16px rgba(0,0,0,.35);z-index:2}
-.pcard .im{position:relative;width:76px;height:76px;flex:none;border-radius:6px;overflow:hidden;background:#eee}
-.pcard .im img{width:100%;height:100%;object-fit:cover}
-.pcard .im span{position:absolute;left:0;top:0;background:rgba(0,0,0,.72);color:#fff;font-size:12px;font-weight:700;padding:1px 7px;border-bottom-right-radius:6px}
-.pcard .info{min-width:0;flex:1}
-.pcard .src{position:absolute;right:10px;bottom:8px;font-size:11px;color:var(--muted)}
-.pcard .pname{padding-right:6px}
-.nopin{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,255,255,.92);border-radius:10px;padding:12px;font-weight:600;color:#a06a00;z-index:2}
-/* chat */
-.chath{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-weight:700;font-size:16px}
-.chath .sp{flex:1}
-.flt{display:flex;gap:6px;padding:0 16px 8px}
-.flt button{border:0;background:transparent;border-radius:6px;padding:4px 10px;color:var(--muted)}
-.flt button.on{background:#eef0f2;color:var(--text);font-weight:600}
-.chat{flex:1;overflow:auto;padding:0 16px 12px}
-.cm{display:flex;gap:10px;padding:7px 0}
-.cm .av{width:32px;height:32px;border-radius:999px;background:#dfe2e6;flex:none;overflow:hidden;display:grid;place-items:center;font-weight:700;color:#666}
-.cm .av img{width:100%;height:100%;object-fit:cover}
-.cm .nm{color:var(--muted);font-size:13px}
-.cm .pf{font-size:10.5px;font-weight:700;border-radius:3px;padding:0 5px;margin-left:6px;color:#fff}
-.pf.tiktok{background:#111}.pf.shopee{background:var(--orange)}.pf.facebook{background:#1877f2}
-.cm.q .tx{background:#fff7e0;border-radius:6px;padding:2px 6px;display:inline-block}
-/* right */
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;padding:0 16px 12px}
-.tile{background:#f6f7f8;border-radius:8px;padding:10px;min-width:0}
-.tile span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.tile b{display:block;font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.act{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 12px 12px}
-.ac{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;font-size:13.5px;color:var(--muted);min-width:0}
-.ac:hover{background:#f6f7f8}
-.ac.buy{background:#fff4f6}
-.ac .av{width:28px;height:28px;border-radius:999px;background:#e8eaee;flex:none;overflow:hidden;display:grid;place-items:center;font-size:12px;font-weight:700;color:#777}
-.ac .tx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ac .tx b{color:var(--text);font-weight:600}
-.ac .pi{width:14px;height:14px;flex:none;opacity:.8}
-.ac .tm{flex:none;font-size:11.5px;color:#9a9ea6}
-.ac .av img{width:100%;height:100%;object-fit:cover}
-.toasts{position:fixed;right:16px;bottom:16px;z-index:40;display:flex;flex-direction:column;gap:8px;align-items:flex-end;max-width:calc(100vw - 32px)}
-.toast a{color:#7fe0db;margin-left:8px;font-weight:600}
-.offline{background:var(--red);color:#fff;padding:9px 20px;font-weight:600;text-align:center}
-.offline a{color:#fff}
-.offline[hidden],.top a[hidden]{display:none}
-.empty-act{display:flex;flex-direction:column;gap:12px;align-items:center}
-.toast{background:#111;color:#fff;border-radius:10px;padding:12px 16px;max-width:420px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-.rmodal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:20;padding:16px}
-.rmodal[hidden]{display:none}
-.rbox{background:#fff;border-radius:14px;width:min(640px,100%);max-height:84vh;overflow:auto;padding:18px 20px}
-.rbox h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center}
-.rbox h3{font-size:14px;margin:16px 0 8px;color:var(--muted)}
-.rbox .x{margin-left:auto;border:0;background:#f1f2f4;border-radius:8px;width:32px;height:32px;font-size:18px}
-.rrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
-.rrow .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rrow a.nm{color:var(--text);text-decoration:none;font-weight:600}
-.rrow a.nm:hover{color:var(--teal)}
-.rrow .t{font-size:12px;color:var(--muted);flex:0 1 auto}
-.rrow.live{background:var(--teal-bg);border-color:#9fdcd8}
-.dot{width:8px;height:8px;border-radius:9px;background:var(--red);flex:none}
-.crow{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}
-.crow img{width:28px;height:28px}
-.crow .ct{font-weight:600}
-.crow .cs{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.crow .cs.live{color:#0a8a5a}.crow .cs.err{color:#c22}
-.crow input{grid-column:2/-1;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;width:100%}
-.crow .cb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-@media (max-width:600px){.crow .cb{grid-column:2/-1;justify-content:flex-start}}
-.crow.live{background:#f2fbf8;border-color:#bfe9dc}
-.addrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-#connSum{font-size:11px;background:#0a8a5a;border-radius:999px;padding:0 6px;margin-left:2px}
-#connSum:empty{display:none}
-@media (max-width:820px){.top{height:auto;flex-wrap:wrap;gap:8px;padding:10px 12px}.top .sp{flex-basis:100%;height:0}#resetLayout{display:none}body{display:block}.wrap{flex-direction:column;gap:12px}#cM{flex:none;min-width:0}.gut,.hgut{display:none}#cP,#cA{flex:none}.col{max-height:none}.plist,.chat,.act{max-height:60vh}}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="studio.css">
 <link rel="stylesheet" href="studio-setup.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("studioTheme")||"light"}catch{}</script>
 </head>
-<body>
-<div class="top">
-	<b>Studio Live MIJ</b>
+<body data-v="live">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+<symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+<symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol>
+<symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+<symbol id="i-columns-3" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+<symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+<symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+<symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+<symbol id="i-loader-circle" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+<symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+</svg>
+<header class="top">
+	<h1>Studio Live MIJ</h1>
 	<span class="sp"></span>
-	<button id="toggleA" title="Tampilkan / sembunyikan kolom Analitik & Aktivitas">Analitik</button>
-	<button id="resetLayout" title="Kembalikan ukuran kolom ke awal">Reset tata letak</button>
-	<button id="connBtn" title="Sambungkan / putuskan akun TikTok, Shopee, Facebook">🔌 Koneksi <span id="connSum"></span></button>
-	<button id="repBtn" title="Laporan setiap live (komentar, pertanyaan, penjualan) + export">📄 Laporan &amp; Export</button>
-	<a href="sop.html" target="_blank" rel="noopener">SOP</a>
-	<a id="logoutBtn" href="/logout" hidden>Keluar</a>
-</div>
+	<button id="toggleA" title="Tampilkan / sembunyikan kolom Aktivitas"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg><span class="t2"></span></button>
+	<button id="resetLayout" title="Kembalikan ukuran kolom ke awal" aria-label="Reset tata letak"><svg class="i" aria-hidden="true"><use href="#i-columns-3"/></svg><span class="t2">Reset tata letak</span></button>
+	<button id="themeBtn" aria-label="Ganti tampilan terang atau gelap"></button>
+	<a href="sop.html" target="_blank" rel="noopener" aria-label="SOP"><svg class="i" aria-hidden="true"><use href="#i-book-open"/></svg><span class="t">SOP</span></a>
+	<button id="repBtn" title="Laporan setiap live (komentar, pertanyaan, penjualan) + export" aria-label="Laporan dan Export"><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span class="t">Laporan &amp; Export</span></button>
+	<button id="connBtn" title="Sambungkan / putuskan akun TikTok, Shopee, Facebook" aria-label="Koneksi"><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span class="t">Koneksi</span><span id="connSum"></span></button>
+	<a id="logoutBtn" href="/logout" aria-label="Keluar" hidden><svg class="i" aria-hidden="true"><use href="#i-log-out"/></svg><span class="t">Keluar</span></a>
+</header>
 <div class="offline" id="offline" role="alert" hidden></div>
-<div class="wrap">
+<section class="tiles" id="tiles" aria-label="Angka live"></section>
+<main class="wrap">
 	<section class="col" id="cP">
-		<div class="colh">Produk <span class="sub" id="pCount"></span><span class="sp"></span><button class="btn-unpin" id="mapOpen" title="Pasangkan produk Shopee dengan produk TikTok yang sama">🔗 Cocokkan TikTok <span id="mapTodo"></span></button><button class="btn-unpin" id="refresh" title="Muat ulang keranjang Shopee">↻</button></div>
-		<input class="search" id="search" placeholder="Cari nomor atau nama produk">
+		<div class="colh"><h2>Produk</h2><span class="sub" id="pCount"></span><span class="sp"></span><button class="btn-unpin" id="mapOpen" title="Pasangkan produk Shopee dengan produk TikTok yang sama"><svg class="i" aria-hidden="true"><use href="#i-link"/></svg>Cocokkan TikTok <span id="mapTodo"></span></button><button class="btn-unpin" id="refresh" title="Muat ulang keranjang Shopee" aria-label="Muat ulang keranjang Shopee"><svg class="i" aria-hidden="true"><use href="#i-refresh-cw"/></svg></button></div>
+		<div class="find"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input class="search" id="search" type="search" placeholder="Cari nomor atau nama produk" aria-label="Cari nomor atau nama produk"></div>
 		<div class="plist" id="plist"></div>
 	</section>
 	<div class="gut" id="g1" title="Geser untuk ubah lebar"></div>
-	<section class="col" id="cM">
-		<div class="tabs" id="tabs"></div>
-		<div class="stage" id="stage"></div>
-		<div class="hgut" id="gS" title="Geser untuk ubah tinggi video"></div>
-		<div class="chath">Chat<span class="sp"></span></div>
-		<div class="flt" id="flt"><button data-f="all" class="on">Semua</button><button data-f="q">Pertanyaan</button></div>
-		<div class="chat" id="chat"></div>
-	</section>
+	<div id="cM">
+		<section class="col" id="cV" aria-label="Video live"><div class="tabs" id="tabs"></div><div class="stage" id="stage"></div><div class="dock" id="dock"></div></section>
+		<div class="gut" id="gV" title="Geser untuk ubah ukuran video"></div>
+		<section class="col" id="cC">
+			<div class="colh"><h2>Chat</h2><span class="sp"></span><div class="flt" id="flt"><button data-f="all" class="on">Semua</button><button data-f="q">Pertanyaan</button></div></div>
+			<div class="chat" id="chat"></div>
+		</section>
+	</div>
 	<div class="gut" id="gA" title="Geser untuk ubah lebar"></div>
-	<section class="col" id="cA">
-		<div class="colh">Analitik live</div>
-		<div class="tiles" id="tiles"></div>
-		<div class="colh">Aktivitas</div>
-		<div class="act" id="act"></div>
-	</section>
-</div>
-<div class="rmodal" id="connModal" hidden><div class="rbox">
-	<h2>🔌 Koneksi live <button class="x" id="connClose" title="Tutup">×</button></h2>
-	<div class="sub" style="color:var(--muted);font-size:13px">TikTok: isi username. Shopee: otomatis dari helper Shopee di PC live. Facebook: kosongkan = live Page Paradise otomatis.</div>
-	<div id="connList" style="margin-top:12px"></div>
+	<section class="col" id="cA"><div class="colh"><h2>Aktivitas</h2></div><div class="act" id="act"></div></section>
+</main>
+<nav class="mnav" id="mnav" aria-label="Pindah bagian"><button data-v="live" class="on"><svg class="i" aria-hidden="true"><use href="#i-radio"/></svg>Live</button><button data-v="prod"><svg class="i" aria-hidden="true"><use href="#i-package"/></svg>Produk</button><button data-v="act"><svg class="i" aria-hidden="true"><use href="#i-activity"/></svg>Aktivitas</button></nav>
+<div class="rmodal" id="connModal" hidden><div class="rbox" role="dialog" aria-modal="true" aria-labelledby="connTitle">
+	<h2><svg class="i" aria-hidden="true"><use href="#i-plug"/></svg><span id="connTitle">Koneksi live</span><button class="x" id="connClose" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h2>
+	<div class="sub">TikTok: isi username. Shopee: otomatis dari helper Shopee di PC live. Facebook: kosongkan = live Page Paradise otomatis.</div>
+	<div id="connList" style="margin-top:14px"></div>
 	<div class="addrow"><button class="btn-unpin" id="addTikTok">+ Tambah akun TikTok</button></div>
 	<h3>Izin akun</h3>
-	<div class="sub" style="color:var(--muted);font-size:13px">Cukup sekali per akun. Ulangi kalau muncul pesan token habis atau ditolak.</div>
-	<div id="authList" style="margin-top:8px"></div>
+	<div class="sub">Cukup sekali per akun. Ulangi kalau muncul pesan token habis atau ditolak.</div>
+	<div id="authList" style="margin-top:10px"></div>
 </div></div>
 <div class="toasts" id="toasts" role="status"></div>
-<div class="rmodal" id="repModal" hidden><div class="rbox">
-	<h2>📄 Laporan &amp; Export <button class="x" id="repClose" title="Tutup">×</button></h2>
-	<div class="sub" style="color:var(--muted);font-size:13px">Laporan dibuat otomatis tiap live selesai: semua komentar (bisa Unduh CSV / PDF), pertanyaan, produk yang di-pin, dan angka penjualan Shopee.</div>
-	<h3>Sedang live — export sekarang</h3><div id="repOpen"></div>
+<div class="rmodal" id="repModal" hidden><div class="rbox" role="dialog" aria-modal="true" aria-labelledby="repTitle">
+	<h2><svg class="i" aria-hidden="true"><use href="#i-file-text"/></svg><span id="repTitle">Laporan &amp; Export</span><button class="x" id="repClose" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></h2>
+	<div class="sub">Laporan dibuat otomatis tiap live selesai: semua komentar (bisa Unduh CSV / PDF), pertanyaan, produk yang di-pin, dan angka penjualan Shopee.</div>
+	<h3>Sedang live, export sekarang</h3><div id="repOpen"></div>
 	<h3>Laporan live yang sudah selesai</h3><div id="repList"></div>
 </div></div>
 <script src="vendor/hls.min.js"></script>
@@ -217,6 +96,7 @@ button.badge{border:0;text-decoration:underline}
 (() => {
 	const $ = id => document.getElementById(id);
 	const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt != null) e.textContent = txt; return e; };
+	const icon = (n, c = "") => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); s.setAttribute("class", "i " + c); s.setAttribute("aria-hidden", "true"); u.setAttribute("href", "#i-" + n); s.appendChild(u); return s; };
 	const ICON = { tiktok: "icons/tiktok.png", shopee: "icons/shopee.png", facebook: "icons/facebook.png" };
 	const LABEL = { tiktok: "TikTok", shopee: "Shopee", facebook: "Facebook" };
 	const QRE = /\?|\b(harga|berapa|brp|ready|stok|stock|ongkir|cod|ukuran|size|warna|kapan|link|keranjang|promo|diskon|voucher|garansi|original|ori|bisa|gimana|gmn|bagaimana|apa|apakah|mana|kenapa|cocok|beda|bedanya)\b|\b(nggak|ngga|enggak|gak|ga|gk)(\s+(ya|yah|kak|ka|min|bang|bg|gan|om|sih))*\s*$/i;
@@ -227,13 +107,13 @@ button.badge{border:0;text-decoration:underline}
 	const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 	const conns = {}; let products = [], cover = null, pinning = null, shown = null, expected = null, filter = "all", active = localStorage.getItem("studioActive") || "";
 	// ---- resizable layout: drag the gutters; saved per browser
-	const LKEY = "studioLayout";
+	const LKEY = "studioLayout2"; // 2: sizes saved for the old three-column layout do not fit this one
 	let lay = {}; try { lay = JSON.parse(localStorage.getItem(LKEY) || "{}"); } catch {}
 	const root = document.documentElement;
 	function applyLayout() {
-		["w1", "w3", "sh"].forEach(k => lay[k] ? root.style.setProperty("--" + k, lay[k] + "px") : root.style.removeProperty("--" + k));
+		["w1", "w3", "wv", "sh"].forEach(k => lay[k] ? root.style.setProperty("--" + k, lay[k] + "px") : root.style.removeProperty("--" + k));
 		$("cA").classList.toggle("hide", !!lay.hideA); $("gA").classList.toggle("hide", !!lay.hideA);
-		$("toggleA").textContent = lay.hideA ? "Tampilkan Analitik" : "Sembunyikan Analitik";
+		const lbl = lay.hideA ? "Tampilkan aktivitas" : "Sembunyikan aktivitas"; $("toggleA").querySelector(".t2").textContent = lbl; $("toggleA").setAttribute("aria-label", lbl);
 	}
 	const saveLayout = () => { localStorage.setItem(LKEY, JSON.stringify(lay)); applyLayout(); };
 	function dragger(g, onMove) {
@@ -245,26 +125,32 @@ button.badge{border:0;text-decoration:underline}
 		});
 		g.addEventListener("dblclick", () => { onMove(null); saveLayout(); });
 	}
+	const midMin = () => getComputedStyle($("cM")).flexDirection === "row" ? 540 : 340; // video beside chat needs more room
 	const W = () => $("cP").parentElement.clientWidth;
-	dragger($("g1"), ev => { if (!ev) return delete lay.w1; const r = $("cP").getBoundingClientRect(); lay.w1 = Math.round(Math.max(240, Math.min(ev.clientX - r.left, W() - 340 - ($("cA").offsetWidth || 0)))); });
-	dragger($("gA"), ev => { if (!ev) return delete lay.w3; const r = $("cA").getBoundingClientRect(); lay.w3 = Math.round(Math.max(220, Math.min(r.right - ev.clientX, W() - 340 - $("cP").offsetWidth))); });
-	dragger($("gS"), ev => { if (!ev) return delete lay.sh; const r = $("stage").getBoundingClientRect(); lay.sh = Math.round(Math.max(140, Math.min(ev.clientY - r.top, window.innerHeight - r.top - 160))); });
+	dragger($("g1"), ev => { if (!ev) return delete lay.w1; const r = $("cP").getBoundingClientRect(); lay.w1 = Math.round(Math.max(240, Math.min(ev.clientX - r.left, W() - midMin() - ($("cA").offsetWidth || 0)))); });
+	dragger($("gA"), ev => { if (!ev) return delete lay.w3; const r = $("cA").getBoundingClientRect(); lay.w3 = Math.round(Math.max(220, Math.min(r.right - ev.clientX, W() - midMin() - $("cP").offsetWidth))); });
+	// Beside the chat on wide screens, above it on narrower ones.
+	dragger($("gV"), ev => { const row = getComputedStyle($("cM")).flexDirection === "row", k = row ? "wv" : "sh"; if (!ev) return delete lay[k]; const r = $("cM").getBoundingClientRect(); lay[k] = Math.round(row ? Math.max(240, Math.min(ev.clientX - r.left, r.width - 260)) : Math.max(260, Math.min(ev.clientY - r.top, r.height - 160))); });
 	$("toggleA").onclick = () => { lay.hideA = !lay.hideA; saveLayout(); };
 	$("resetLayout").onclick = () => { lay = {}; saveLayout(); };
 	applyLayout();
+	const showTheme = () => $("themeBtn").replaceChildren(icon(root.dataset.theme === "dark" ? "sun" : "moon"));
+	$("themeBtn").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; localStorage.setItem("studioTheme", root.dataset.theme); showTheme(); };
+	showTheme();
+	$("mnav").onclick = e => { const b = e.target.closest("button"); if (!b) return; document.body.dataset.v = b.dataset.v; [...$("mnav").children].forEach(x => x.classList.toggle("on", x === b)); };
 
 	const msgs = []; let nCom = 0, nQ = 0, hls = null, stageKey = "";
 
 	function toast(t, ms = 6000, link) {
-		const d = el("div", "toast", t);
-		if (link) { const a = el("a", null, link.text); a.href = link.href; a.target = "_blank"; a.rel = "noopener"; d.appendChild(a); }
+		const warn = /^(⚠️|❌)|gagal|tidak merespons|pin manual/i.test(t), d = el("div", "toast" + (warn ? " warn" : "")); d.append(icon(warn ? "triangle-alert" : "check"), el("div", null, t.replace(/^[^\p{L}\p{N}#]+/u, "")));
+		if (link) { const a = el("a", null, link.text); a.href = link.href; a.target = "_blank"; a.rel = "noopener"; d.lastChild.appendChild(a); }
 		$("toasts").appendChild(d); setTimeout(() => d.remove(), ms);
 	}
 	const openConns = () => { $("connModal").hidden = false; renderConns(); setup.refreshAuth(); };
 	const setup = window.studioSetup({ toast, conns });
 	function connectPrompt(cls, text) {
 		const d = el("div", cls + " empty-act"); d.appendChild(el("div", null, text));
-		const b = el("button", "btn-pin", "🔌 Sambungkan akun"); b.onclick = openConns; d.appendChild(b);
+		const b = el("button", "btn-pin"); b.append(icon("plug"), "Sambungkan akun"); b.onclick = openConns; d.appendChild(b);
 		return d;
 	}
 
@@ -279,7 +165,7 @@ button.badge{border:0;text-decoration:underline}
 			const secs = Math.round((Date.now() - expected.at) / 1000), who = tt.length > 1 ? c.label || "TikTok" : "TikTok";
 			const acc = "@" + String(c.target || c.label || "").trim().toLowerCase().replace(/^https?:\/\/(www\.)?tiktok\.com\//, "").replace(/^@/, "").split(/[/?#]/)[0];
 			const failed = expected.tiktokFailed || {}, err = failed[acc] || failed[""];
-			if (ok) return { cls: "ok", text: `${who} ✓` };
+			if (ok) return { cls: "ok", text: who };
 			if (expected.tiktokState === "skip") return { cls: "skip", text: `${who}: produk tidak ada di TikTok` };
 			if (expected.tiktokState === "unpaired") return { cls: "no", text: `${who}: pin manual, belum dipasangkan`, pair: true };
 			if (err) return { cls: "no", text: `${who}: gagal, pin manual`, title: err };
@@ -297,37 +183,35 @@ button.badge{border:0;text-decoration:underline}
 		products = r.items || []; shown = r.shown; cover = r.tiktokCover || null; if (r.expected) expected = r.expected;
 		renderProducts(); renderStage();
 	}
+	const BI = { pin: "pin", ok: "check", no: "triangle-alert", wait: "clock", skip: "minus" };
+	function badge(cls, text) { const b = el("span", "badge " + cls); b.append(icon(BI[cls]), text); return b; }
 	function productRow(it, isPinned) {
 		const asked = expected && String(expected.id) === String(it.id); // last product pinned from the dashboard
 		const refused = asked && expected.shopeeFailed && !isPinned;
 		const row = el("div", "prow" + (isPinned ? " pinned" : ""));
-		row.appendChild(el("div", "pno", String(it.no)));
-		const im = el("img"); im.src = it.image || ""; im.alt = ""; im.referrerPolicy = "no-referrer"; row.appendChild(im);
+		const im = el("div", "pim"), ph = el("img"); ph.src = it.image || ""; ph.alt = ""; ph.referrerPolicy = "no-referrer"; ph.loading = "lazy"; im.append(ph, el("span", "pno", String(it.no))); row.appendChild(im);
 		const info = el("div");
 		const nm = el("div", "pname", it.name); nm.title = it.name; info.appendChild(nm);
 		const p = Number(it.price), o = Number(it.original);
-		if (o > p) info.appendChild(el("span", "tag", `LIVE only ${Math.round((1 - p / o) * 100)}% off`));
-		const pr = el("div", "price", fmtRp(p)); if (o > p) pr.appendChild(el("s", null, fmtRp(o))); info.appendChild(pr);
+		const pr = el("div", "price", fmtRp(p)); if (o > p) pr.append(el("s", null, fmtRp(o)), el("span", "tag", `Diskon live ${Math.round((1 - p / o) * 100)}%`)); info.appendChild(pr);
 		const f = el("div", "pfoot");
 		if (isPinned) {
-			f.appendChild(el("span", "badge pin", "📌 Pinned"));
-			f.appendChild(el("span", "badge ok", "Shopee ✓"));
+			f.append(badge("pin", "Sedang di-pin"), badge("ok", "Shopee"));
 		}
-		if (refused) f.appendChild(el("span", "badge no", "Shopee: ditolak, pin manual di Live Studio"));
+		if (refused) f.appendChild(badge("no", "Shopee: ditolak, pin manual di Live Studio"));
 		if (asked && (isPinned || refused)) (tiktokState() || []).forEach((t, i) => {
-			const s = el("span", "badge " + t.cls, t.text); if (t.title) s.title = t.title; f.appendChild(s);
+			const s = badge(t.cls, t.text); if (t.title) s.title = t.title; f.appendChild(s);
 			if (t.pair && !i) { const p = el("button", "badge skip", "Pasangkan"); p.onclick = () => setup.openMap(it.name); f.appendChild(p); }
 		});
-		if (f.children.length) info.appendChild(f);
-		row.appendChild(info);
-		const b = el("button", isPinned ? "btn-unpin" : "btn-pin", pinning === it.id ? "Mem-pin…" : isPinned ? "Pin lagi" : "📌 Pin");
+				row.appendChild(info);
+		const busy = pinning === it.id, b = el("button", isPinned ? "btn-unpin" : "btn-tint"); b.append(icon(busy ? "loader-circle" : "pin", busy ? "spin" : ""), busy ? "Mem-pin…" : isPinned ? "Pin lagi" : "Pin"); b.setAttribute("aria-label", `Pin produk nomor ${it.no}`);
 		b.disabled = pinning != null;
 		b.onclick = () => pin(it);
-		row.appendChild(b);
+		row.appendChild(b); row.appendChild(f);
 		return row;
 	}
 	function renderProducts() {
-		$("pCount").textContent = `(${products.length})`;
+		$("pCount").textContent = products.length;
 		const q = norm($("search").value), words = q.split(" ").filter(Boolean);
 		const pinnedId = shown && String(shown.id);
 		const list = products.filter(it => !words.length || words.every(w => norm(it.name).includes(w) || String(it.no) === w));
@@ -337,7 +221,7 @@ button.badge{border:0;text-decoration:underline}
 		if (refused) rows.push(productRow(refused, false));
 		if (pinned) rows.push(productRow(pinned, true));
 		list.forEach(it => { if (it !== pinned && it !== refused) rows.push(productRow(it, false)); });
-		$("plist").replaceChildren(...rows);
+		$("plist").replaceChildren(...(rows.length || !words.length ? rows : [el("div", "empty-act sub", "Tidak ada produk yang cocok.")]));
 	}
 	async function pin(it) {
 		if (pinning != null) return; // one pin at a time: a second click would pin and comment twice
@@ -370,7 +254,7 @@ button.badge{border:0;text-decoration:underline}
 		const ids = liveIds(), act = activeId();
 		$("tabs").replaceChildren(...ids.map(id => {
 			const c = conns[id], b = el("button", id === act ? "on" : "");
-			const ic = el("img"); ic.src = ICON[c.platform]; b.append(ic, el("span", null, c.label || LABEL[c.platform]));
+			const ic = el("img"); ic.src = ICON[c.platform]; b.append(ic, el("span", null, c.label || LABEL[c.platform])); b.title = c.label || LABEL[c.platform];
 			b.onclick = () => { active = id; localStorage.setItem("studioActive", id); renderTabs(); renderStage(); };
 			return b;
 		}));
@@ -388,46 +272,45 @@ button.badge{border:0;text-decoration:underline}
 		if (key !== stageKey) {
 			stageKey = key;
 			if (hls) { hls.destroy(); hls = null; }
-			st.replaceChildren();
+			st.replaceChildren(); $("dock").replaceChildren();
 			if (!c) { st.appendChild(connectPrompt("msg", "Belum ada live yang tersambung.")); return; }
 			const p = c.preview;
 			if (p && p.type === "hls" && p.src && window.Hls && Hls.isSupported()) {
 				const v = el("video"); v.muted = true; v.autoplay = true; v.playsInline = true; st.appendChild(v);
 				hls = new Hls({ liveSyncDurationCount: 2, maxBufferLength: 10, startLevel: 0 }); hls.loadSource(p.src); hls.attachMedia(v); v.play().catch(() => {});
-				const snd = el("button", "arrow", "🔇"); snd.style.cssText = "left:auto;right:10px;top:26px;transform:none;font-size:16px"; snd.onclick = () => { v.muted = !v.muted; snd.textContent = v.muted ? "🔇" : "🔊"; }; st.appendChild(snd);
+				const snd = el("button", "arrow snd"), mute = () => { snd.replaceChildren(icon(v.muted ? "volume-x" : "volume-2")); snd.setAttribute("aria-label", v.muted ? "Nyalakan suara" : "Matikan suara"); }; mute(); snd.onclick = () => { v.muted = !v.muted; mute(); }; st.appendChild(snd);
 			} else if (c.platform === "shopee") {
 				// Shopee's API gives no playable video: show the live cover + live numbers.
 				if (p?.src) {
 					const bg = el("div", "shp-bg"); bg.style.backgroundImage = `url("${p.src}")`; st.appendChild(bg);
 					const im = el("img", "shp-cover"); im.src = p.src; im.alt = ""; im.referrerPolicy = "no-referrer"; st.appendChild(im);
-				} else st.appendChild(el("div", "msg", "Video live Shopee tidak tersedia dari API Shopee — yang tampil cover & angka live."));
+				} else st.appendChild(el("div", "msg", "Video live Shopee tidak tersedia dari API Shopee. Yang tampil cover dan angka live."));
 				const lv = el("img", "shp-live"); lv.id = "shpLive"; lv.alt = ""; lv.hidden = true; st.appendChild(lv);
 				if (Date.now() - lastFrameAt < 20000) showFrame(lastFrameAt);
 				st.appendChild(el("div", "shp-stats"));
-				if (p?.link) { const a = el("a", "shp-open", "Buka di Shopee ↗"); a.href = p.link; a.target = "_blank"; a.rel = "noopener"; st.appendChild(a); }
+				if (p?.link) { const a = el("a", "shp-open", "Buka di Shopee"); a.href = p.link; a.target = "_blank"; a.rel = "noopener"; st.appendChild(a); }
 			} else st.appendChild(el("div", "msg", "Video live ini tidak bisa diputar di sini."));
 			st.appendChild(el("span", "live", "LIVE"));
-			st.appendChild(el("span", "viewers", "👁 " + fmtNum(c.viewers)));
-			if (liveIds().length > 1) { const l = el("button", "arrow l", "‹"), r = el("button", "arrow r", "›"); l.onclick = () => step(-1); r.onclick = () => step(1); st.append(l, r); }
+			const eye = el("span", "viewers"); eye.append(icon("eye"), el("span")); st.appendChild(eye);
+			if (liveIds().length > 1) { const l = el("button", "arrow l"), r = el("button", "arrow r"); l.append(icon("chevron-left")); r.append(icon("chevron-right")); l.setAttribute("aria-label", "Live sebelumnya"); r.setAttribute("aria-label", "Live berikutnya"); l.onclick = () => step(-1); r.onclick = () => step(1); st.append(l, r); }
 		}
 		if (!c) return;
-		const vw = st.querySelector(".viewers"); if (vw) vw.textContent = "👁 " + fmtNum(c.viewers);
+		const vw = st.querySelector(".viewers span"); if (vw) vw.textContent = fmtNum(c.viewers);
 		const ss = st.querySelector(".shp-stats");
 		if (ss) { const m = c.preview?.metrics || {}; ss.replaceChildren(...[[fmtRpShort(m.gmv), "Penjualan"], [fmtNum(m.orders), "Pesanan"], [fmtNum(m.ccu ?? c.viewers), "Penonton"]].map(([v, l]) => { const d = el("div"); d.append(el("b", null, v), el("span", null, l)); return d; })); }
-		st.querySelectorAll(".pcard,.nopin").forEach(x => x.remove());
+		$("dock").replaceChildren();
 		const it = pinnedFor(c);
 		if (it) {
-			const card = el("div", "pcard"), im = el("div", "im");
-			if (it.image) { const i = el("img"); i.src = it.image; i.referrerPolicy = "no-referrer"; im.appendChild(i); }
-			if (it.no) im.appendChild(el("span", null, String(it.no)));
+			const card = el("div", "pcard"), im = el("div", "pim");
+			if (it.image) { const i = el("img"); i.src = it.image; i.alt = ""; i.referrerPolicy = "no-referrer"; im.appendChild(i); }
+			if (it.no) im.appendChild(el("span", "pno", String(it.no)));
 			const info = el("div", "info");
-			const nm = el("div", "pname", it.title); info.appendChild(nm);
-			if (it.promo) info.appendChild(el("span", "tag", it.promo));
-			const pr = el("div", "price", it.price || ""); if (it.original) pr.appendChild(el("s", null, it.original)); info.appendChild(pr);
-			card.append(im, info, el("span", "src", it.src));
-			st.appendChild(card);
+			info.append(el("div", "src", "Tampil " + it.src), el("div", "pname", it.title));
+			const pr = el("div", "price", it.price || ""); if (it.original) pr.appendChild(el("s", null, it.original)); if (it.promo) pr.appendChild(el("span", "tag", it.promo.replace(/^LIVE only (\d+)% off$/, "Diskon live $1%"))); info.appendChild(pr);
+			card.append(im, info);
+			$("dock").appendChild(card);
 		} else if (c.platform === "tiktok") {
-			st.appendChild(el("div", "nopin", "Belum ada data produk ter-pin dari akun ini. Pastikan ekstensi TikTok Pin (versi terbaru) aktif di PC live akun ini dan LIVE Manager terbuka. Live 2 akun: kolom Akun TikTok di ekstensi wajib diisi."));
+			$("dock").appendChild(el("div", "nopin", "Belum ada data produk ter-pin dari akun ini. Pastikan ekstensi TikTok Pin (versi terbaru) aktif di PC live akun ini dan LIVE Manager terbuka. Live 2 akun: kolom Akun TikTok di ekstensi wajib diisi."));
 		}
 		renderTiles();
 	}
@@ -453,7 +336,7 @@ button.badge{border:0;text-decoration:underline}
 		const m = shp?.preview?.metrics || {}, t = { gmv: add("gmv"), sold: add("sold"), clicks: add("clicks") };
 		const sum = (a, b) => a == null && b == null ? null : (Number(a) || 0) + (Number(b) || 0);
 		// Share per platform as a percentage, only when both have numbers.
-		const share = (a, b) => { a = Number(a) || 0; b = Number(b) || 0; if (!a || !b) return ""; const p = Math.round(a / (a + b) * 100); return `Shopee ${p}% · TikTok ${100 - p}%`; };
+		const share = (a, b) => { a = Number(a) || 0; b = Number(b) || 0; if (!a || !b) return ""; const p = Math.round(a / (a + b) * 100); return p; };
 		const view = Object.values(conns).filter(c => c.state === "live").reduce((a, c) => a + (Number(c.viewers) || 0), 0);
 		const tiles = [
 			[fmtRpShort(sum(m.gmv, t.gmv)), "GMV", share(m.gmv, t.gmv)],
@@ -462,7 +345,9 @@ button.badge{border:0;text-decoration:underline}
 			[fmtNum(m.atc), "Masuk keranjang"]
 		];
 		if (t.clicks != null) tiles.push([fmtNum(t.clicks), "Klik produk"]);
-		$("tiles").replaceChildren(...tiles.map(([v, l, n]) => { const d = el("div", "tile"); d.append(el("span", null, l), el("b", null, v)); if (n) d.appendChild(el("small", null, n)); return d; }));
+		$("tiles").replaceChildren(...tiles.map(([v, l, n]) => { const d = el("div", "tile"); const vv = el("div", "v"); vv.appendChild(el("b", null, v)); d.append(el("span", null, l), vv);
+			if (n) { const sh = el("div", "share"), bar = el("i"), a = el("u"), t = el("small"); a.style.width = n + "%"; bar.append(a, el("u")); t.append(el("span", null, `Shopee ${n}%`), el("span", null, `TikTok ${100 - n}%`)); sh.append(bar, t); vv.appendChild(sh); }
+			return d; }));
 	}
 	const avatar = m => { const a = el("div", "av"); if (m.avatar) { const i = el("img"); i.src = m.avatar; i.referrerPolicy = "no-referrer"; a.appendChild(i); } else a.textContent = (m.name || "?").slice(0, 1).toUpperCase(); return a; };
 	function addMessage(m, live = true) {
@@ -489,8 +374,10 @@ button.badge{border:0;text-decoration:underline}
 	}
 	function chatRow(m, q) {
 		const r = el("div", "cm" + (q ? " q" : "")); r.appendChild(avatar(m));
-		const b = el("div"); const nm = el("div", "nm", m.name);
-		nm.appendChild(el("span", "pf " + m.platform, m.platform === "tiktok" && m.account ? m.account : LABEL[m.platform] || m.platform));
+		const b = el("div"); b.style.flex = "1"; const nm = el("div", "nm"), pf = el("img"); pf.src = ICON[m.platform] || ""; pf.alt = pf.title = m.platform === "tiktok" && m.account ? "TikTok " + m.account : LABEL[m.platform] || m.platform;
+		nm.append(pf, el("span", null, m.name));
+		if (m.account && m.platform === "tiktok" && Object.values(conns).filter(c => c.platform === "tiktok").length > 1) nm.appendChild(el("span", null, "di " + m.account)); // which of our accounts
+		if (q) { const a = el("span", "ask"); a.append(icon("circle-help"), "Tanya"); nm.appendChild(a); }
 		b.append(nm, el("div", "tx", m.text)); r.appendChild(b); return r;
 	}
 	function renderChat() { $("chat").replaceChildren(...msgs.filter(x => filter === "all" || x.q).slice(-300).reverse().map(x => chatRow(x.m, x.q))); }
@@ -498,7 +385,7 @@ button.badge{border:0;text-decoration:underline}
 
 	// ---- connections (TikTok / Shopee / Facebook)
 	const PH = { tiktok: "username TikTok, mis. paradisefishingofficial", shopee: "link live Shopee atau Session ID", facebook: "kosongkan = live Page otomatis" };
-	const ST = { live: "● Live", connecting: "Menyambung…", waiting: "Menunggu live mulai", ended: "Live selesai", off: "Tidak tersambung", error: "Gagal" };
+	const ST = { live: "Sedang live", connecting: "Menyambung…", waiting: "Menunggu live mulai", ended: "Live selesai", off: "Tidak tersambung", error: "Gagal" };
 	const post = (u, b) => fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(x => x.json()).then(r => { if (r?.error) toast(r.error, 8000); return r; }).catch(() => toast("Server tidak merespons", 8000));
 	const editing = {};
 	function renderConns() {
@@ -510,11 +397,11 @@ button.badge{border:0;text-decoration:underline}
 			const c = conns[id], on = c.state && c.state !== "off";
 			const r = el("div", "crow" + (c.state === "live" ? " live" : ""));
 			const ic = el("img"); ic.src = ICON[c.platform]; ic.alt = "";
-			const info = el("div"); info.append(el("div", "ct", (LABEL[c.platform] || c.platform) + (c.label && c.label !== LABEL[c.platform] ? " · " + c.label : "")), el("div", "cs" + (c.state === "live" ? " live" : c.state === "error" ? " err" : ""), (ST[c.state] || c.state || "") + (c.message ? " — " + c.message : "")));
+			const info = el("div"); info.append(el("div", "ct", (LABEL[c.platform] || c.platform) + (c.label && c.label !== LABEL[c.platform] ? " · " + c.label : "")), el("div", "cs" + (c.state === "live" ? " live" : c.state === "error" ? " err" : ""), (ST[c.state] || c.state || "") + (c.message ? " · " + c.message : "")));
 			const btns = el("div", "cb");
 			const inp = el("input"); inp.placeholder = PH[c.platform] || ""; inp.value = editing[id] ?? (c.target || ""); inp.oninput = () => editing[id] = inp.value;
 			const go = el("button", c.platform === "shopee" ? "btn-unpin" : "btn-pin", c.platform === "shopee" ? "Sambung manual" : on ? "Sambung ulang" : "Sambungkan");
-			if (c.platform === "shopee" && c.state !== "waiting") info.appendChild(el("div", "cs", "Otomatis lewat helper Shopee di PC live — begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
+			if (c.platform === "shopee" && c.state !== "waiting") info.appendChild(el("div", "cs", "Otomatis lewat helper Shopee di PC live. Begitu live Shopee mulai, langsung tersambung. Isi manual hanya kalau helper mati."));
 			go.onclick = () => { post("/api/connect", { id, target: inp.value.trim() }); delete editing[id]; };
 			inp.onkeydown = e => { if (e.key === "Enter") go.click(); };
 			btns.appendChild(go);
@@ -563,7 +450,7 @@ button.badge{border:0;text-decoration:underline}
 		offTimer = setTimeout(async () => {
 			const expired = await fetch("/api/auth").then(r => r.status === 401).catch(() => false);
 			if (!offTimer) return;
-			$("offline").replaceChildren(expired ? "Sesi login habis. " : "⚠️ Koneksi ke server dashboard putus. Chat dan pin berhenti; menyambung ulang otomatis…");
+			$("offline").replaceChildren(expired ? "Sesi login habis. " : "Koneksi ke server dashboard putus. Chat dan pin berhenti; menyambung ulang otomatis…");
 			if (expired) { const a = el("a", null, "Masuk lagi"); a.href = "/login"; $("offline").appendChild(a); }
 			$("offline").hidden = false;
 		}, 3000);
