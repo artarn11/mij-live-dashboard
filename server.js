@@ -704,7 +704,7 @@ const server = http.createServer(async (req, res) => {
 	if (url.pathname === "/api/products" || url.pathname === "/api/products/pin" || url.pathname === "/api/products/unpin") {
 		const shp = Object.values(conns).find(c => c.platform === "shopee");
 		const sessionId = shp && parseSession(shp.target);
-		if (!sessionId) return json(res, 400, { error: "Shopee belum tersambung. Mulai live di Shopee Live Studio, atau sambungkan manual lewat 🔌 Koneksi. Daftar produk diambil dari keranjang live Shopee." });
+		if (!sessionId) return json(res, 400, { error: "Shopee belum tersambung. Mulai live di Shopee Live Studio, atau sambungkan manual lewat Koneksi. Daftar produk diambil dari keranjang live Shopee." });
 		try {
 			if (req.method === "POST") {
 				const body = await readBody(req);
